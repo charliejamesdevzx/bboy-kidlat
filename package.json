@@ -1,0 +1,37 @@
+{
+  "name": "bboy-kidlat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BBOY KIDLAT 2027 — Ang Pambansang Paputok. An interactive virtual fireworks festival over a Cebu-inspired skyline.",
+  "license": "MIT",
+  "author": "Charlie James Abejo — BBOY Agency",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.2",
+    "@fontsource/bungee": "^6.0.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

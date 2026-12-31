@@ -1,0 +1,58 @@
+# Architecture
+
+A static single-page app: TypeScript, Vite and three.js. No UI framework and no server code.
+
+## Start-up
+
+`src/main.ts` waits briefly for the display font (sky text is sampled from it), loads the save, then picks a renderer:
+
+- `engine/stage.ts`: WebGL2 through three.js, imported dynamically.
+- `engine/fallback2d.ts`: Canvas 2D, used when WebGL2 is missing or fails, or with `?canvas2d`.
+
+Both implement the `World` interface in `engine/world.ts`, so fireworks do not care which one they are drawn by. `ui/app.ts` then runs the loop, input, HUD and modes. `?debug` exposes the app as `window.kidlat`.
+
+## Map
+
+| Folder | Holds |
+| --- | --- |
+| `src/engine` | Renderers, particle pools, shaders, seeded random numbers, scheduler |
+| `src/fireworks` | Catalog (names and jokes), effects, launch patterns, shapes, palette, Lab effect |
+| `src/scene` | Sky, city, bridge, water and foreground props |
+| `src/audio` | Web Audio synthesis: booms, signature sounds, music |
+| `src/modes` | Director, Grand Finale, countdown, achievements |
+| `src/ui` | App controller, panels, sachet tray, greeting card, DOM helpers, CSS |
+| `src/share` | Share-link encoding and validation |
+| `src/storage` | Save data |
+| `src/i18n` | Strings in Filipino, Bisaya and English |
+
+## Firing a firework
+
+1. A tap, key or panel calls `App.launch` or `Director.fire`.
+2. The director looks up the catalog entry and its effect, opens a cancellable group on its clock, sends up a shell, and runs the effect where it bursts. At most 9 shows are live; the oldest has its pending steps cancelled.
+3. The effect talks to `Fx` (`fireworks/fx.ts`), which emits particles, sound, flashes, smoke and shake through the `FxHost` interface in `engine/host.ts`.
+
+All timing goes through the scheduler rather than `setTimeout`, so pause and slow motion affect whole shows. The Grand Finale and countdown run at normal speed.
+
+## Rendering
+
+Particles live in fixed-size pools and are drawn as instanced geometry; only changed ranges are uploaded. The CPU writes each particle's starting values and the shaders in `engine/shaders.ts` animate it. Post-processing is bloom plus a final pass.
+
+There are three quality tiers (low, medium, high), chosen from core count, memory, texture size and whether the device looks like a phone. In Auto, slow frames first lower the render resolution, then the tier. It never steps back up, so it cannot oscillate. An idle sky renders at half rate and the loop stops while the tab is hidden.
+
+## Audio
+
+Everything is synthesised with the Web Audio API, starting after the first button press. There are no audio files. The Grand Finale is 24 bars at 128 BPM, and `modes/finale.ts` cuts its shots to those bars.
+
+## Untrusted input
+
+- **Share links** (`#lab=`, `#show=`, `#bati=`) are base64url JSON, at most 1400 characters. `share/codec.ts` checks every field, clamps numbers, strips control characters and angle brackets, and rejects anything else. They are encoded, not encrypted.
+- **Save data** is one localStorage key, `bboy-kidlat.v1`. `storage/store.ts` rebuilds it field by field and falls back to defaults. If storage is blocked the toy still runs.
+- **DOM text** is inserted as text nodes by `h()`.
+
+## Offline
+
+A small plugin in `vite.config.ts` writes `sw.js` from `src/sw.js` with the list of built files and a version hash. Page loads go to the network first and fall back to the cache; other same-origin requests are served from the cache first. The service worker is registered in production builds only.
+
+## Deployment
+
+`vercel.json` describes a static Vite build served from `dist`, with no functions. It sets a Content-Security-Policy that allows only same-origin scripts and styles (images may also be `data:` or `blob:`), refuses framing, and caches `/assets/*` as immutable while `/` and `/sw.js` are revalidated.

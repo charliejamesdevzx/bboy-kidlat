@@ -1,0 +1,14 @@
+node_modules
+dist
+.vercel
+.env*
+.DS_Store
+._*
+*.log
+coverage
+test-results
+playwright-report
+.vscode
+.idea
+.claude
+.codegraph

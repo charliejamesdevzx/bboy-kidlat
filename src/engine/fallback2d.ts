@@ -1,0 +1,119 @@
+import { BURST_Z } from './host';
+import { ParticlePool, STRIDE, positionAt, type RGB, type Style, type Vec3 } from './particle';
+import { createRng } from './rng';
+import { HOME, type Tier, type VisualPrefs, type World } from './world';
+
+const CAP = 2600;
+const css = (r: number, g: number, b: number, a: number): string => {
+  const f = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) ** 0.4545 * 255);
+  return `rgba(${f(r)},${f(g)},${f(b)},${a.toFixed(3)})`;
+};
+
+/** Lightweight Canvas 2D world for browsers without WebGL. Runs the very same fireworks. */
+export class Fallback2D implements World {
+  readonly kind = 'canvas2d' as const;
+  readonly tier: Tier = 'low';
+  halfW = 50; topY = 48; density = 0.32;
+  private g: CanvasRenderingContext2D;
+  private pool = new ParticlePool(CAP);
+  private bg: HTMLCanvasElement | null = null;
+  private w = 1; private h = 1; private f = 1;
+  private glow = 0; private glowCol: RGB = [0, 0, 0]; private strength = 1;
+  private readonly pitch = Math.atan2(HOME.ly - HOME.y, HOME.z - HOME.lz);
+
+  constructor(readonly canvas: HTMLCanvasElement, private readonly now: () => number) {
+    this.g = canvas.getContext('2d')!;
+    this.resize();
+  }
+
+  get alive(): number { return this.pool.countAlive(this.now()); }
+
+  emit(ox: number, oy: number, oz: number, vx: number, vy: number, vz: number, s: Style, delay = 0): void { this.pool.push(ox, oy, oz, vx, vy, vz, s, this.now() + delay); }
+  flash(_p: Vec3, c: RGB, power: number): void { this.glow = Math.min(0.5, Math.max(this.glow, power * 0.22 * this.strength)); this.glowCol = c; }
+  smoke(): void { /* left out on the light renderer */ }
+  shake(): void { /* no camera here */ }
+  glitch(): void { /* no post-processing here */ }
+  shot(): void { /* fixed camera */ }
+  setParty(): void { /* no bridge lights here */ }
+  setQuality(): void { /* one level */ }
+  setPrefs(p: VisualPrefs): void { this.density = 0.32 * p.density; this.strength = p.reduceFlash ? 0.25 : 1; }
+
+  private project(x: number, y: number, z: number): [number, number, number] {
+    const dy = y - HOME.y; const dz = HOME.z - z;
+    const c = Math.cos(this.pitch); const s = Math.sin(this.pitch);
+    const depth = Math.max(1, dz * c + dy * s);
+    const k = this.f / depth;
+    return [this.w / 2 + x * k, this.h / 2 - (dy * c - dz * s) * k, k];
+  }
+
+  resize(): void {
+    this.w = this.canvas.width = Math.max(1, this.canvas.clientWidth);
+    this.h = this.canvas.height = Math.max(1, this.canvas.clientHeight);
+    const fov = this.w / this.h < 0.85 ? 62 : 50;
+    const t = Math.tan((fov * Math.PI) / 360);
+    this.f = this.h / 2 / t;
+    this.halfW = (100 * t * this.w) / this.h;
+    this.topY = Math.min(58, HOME.ly + 100 * t - 13);
+    this.bg = this.paintBackdrop();
+  }
+
+  private paintBackdrop(): HTMLCanvasElement {
+    const c = document.createElement('canvas'); c.width = this.w; c.height = this.h;
+    const g = c.getContext('2d')!; const r = createRng(4);
+    const hy = this.project(0, 0, -400)[1];
+    const sky = g.createLinearGradient(0, 0, 0, hy);
+    sky.addColorStop(0, '#070b1e'); sky.addColorStop(0.7, '#151a3c'); sky.addColorStop(1, '#4a2c42');
+    g.fillStyle = sky; g.fillRect(0, 0, this.w, hy);
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(220,230,255,${0.2 + r() * 0.6})`; g.fillRect(r() * this.w, r() * hy * 0.8, 1.4, 1.4); }
+    g.fillStyle = '#f3e6bf'; g.beginPath(); g.arc(this.w * 0.22, this.h * 0.2, Math.min(this.w, this.h) * 0.03, 0, 7); g.fill();
+    g.fillStyle = '#0e1330'; g.beginPath(); g.moveTo(0, hy);
+    for (let x = 0; x <= this.w; x += 8) g.lineTo(x, hy - this.h * (0.09 + 0.035 * Math.sin(x * 0.008) + 0.02 * Math.sin(x * 0.021)));
+    g.lineTo(this.w, hy); g.fill();
+    for (let x = 0; x < this.w;) {
+      const bw = 14 + r() * 26; const bh = this.h * (0.03 + r() ** 2 * 0.17);
+      g.fillStyle = '#080c20'; g.fillRect(x, hy - bh, bw, bh);
+      for (let y = hy - bh + 4; y < hy - 4; y += 6) for (let q = x + 3; q < x + bw - 3; q += 5) if (r() > 0.6) { g.fillStyle = r() > 0.2 ? 'rgba(255,190,100,.75)' : 'rgba(160,200,255,.75)'; g.fillRect(q, y, 2, 3); }
+      x += bw + r() * 6;
+    }
+    const sea = g.createLinearGradient(0, hy, 0, this.h); sea.addColorStop(0, '#2a2038'); sea.addColorStop(0.3, '#0a1024'); sea.addColorStop(1, '#04060f');
+    g.fillStyle = sea; g.fillRect(0, hy, this.w, this.h - hy);
+    return c;
+  }
+
+  frame(_real: number, dt: number): void {
+    const g = this.g; const now = this.now(); const d = this.pool.data;
+    g.globalCompositeOperation = 'source-over';
+    if (this.bg) g.drawImage(this.bg, 0, 0);
+    g.globalCompositeOperation = 'lighter';
+    this.glow *= Math.exp(-dt * 2.4);
+    if (this.glow > 0.01) { g.fillStyle = css(this.glowCol[0] * 0.3, this.glowCol[1] * 0.3, this.glowCol[2] * 0.3, this.glow); g.fillRect(0, 0, this.w, this.h); }
+    const a: Vec3 = { x: 0, y: 0, z: 0 }; const b: Vec3 = { x: 0, y: 0, z: 0 };
+    const hy = this.project(0, 0, BURST_Z)[1];
+    for (let i = 0; i < this.pool.used; i++) {
+      const o = i * STRIDE; const t = now - d[o + 3]!; const life = d[o + 7]!;
+      if (t < 0 || t > life) continue;
+      const age = t / life; const fade = Math.min(1, (1 - age) * 1.7);
+      const seg = d[o + 16]! < 0;
+      positionAt(d, i, t, a);
+      if (seg) { b.x = a.x + d[o + 4]!; b.y = a.y + d[o + 5]!; b.z = a.z + d[o + 6]!; } else positionAt(d, i, Math.max(0, t - Math.max(0.03, d[o + 15]! * 0.7)), b);
+      const [x, y, k] = this.project(a.x, a.y, a.z); const [x2, y2] = this.project(b.x, b.y, b.z);
+      const m = (q: number): number => d[o + 8 + q]! + (d[o + 12 + q]! - d[o + 8 + q]!) * age;
+      g.strokeStyle = css(m(0), m(1), m(2), fade);
+      g.lineWidth = Math.max(1.3, d[o + 11]! * k * 0.9); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x2 + 0.01, y2); g.stroke();
+      if (i % 3 === 0 && y < hy) { g.strokeStyle = css(m(0), m(1), m(2), fade * 0.18); const ry = hy + (hy - y) * 0.4; g.beginPath(); g.moveTo(x, ry); g.lineTo(x, ry + 9); g.stroke(); }
+    }
+  }
+
+  toWorld(cx: number, cy: number): Vec3 {
+    const r = this.canvas.getBoundingClientRect();
+    const u = (cx - r.left - this.w / 2) / this.f; const v = -(cy - r.top - this.h / 2) / this.f;
+    const a = this.pitch + Math.atan(v); const dz = HOME.z - BURST_Z;
+    const dy = Math.tan(a) * dz; const depth = dz * Math.cos(this.pitch) + dy * Math.sin(this.pitch);
+    return { x: u * depth, y: HOME.y + dy, z: BURST_Z };
+  }
+  hitsMoon(cx: number, cy: number): boolean { return Math.hypot(cx - this.w * 0.22, cy - this.h * 0.2) < 34; }
+  capture(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; c.getContext('2d')!.drawImage(this.canvas, 0, 0); return c; }
+  clear(): void { this.pool.clear(); this.glow = 0; }
+  dispose(): void { this.clear(); }
+}
