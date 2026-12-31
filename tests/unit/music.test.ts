@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { harmony, motif, MOTIF, type Kit } from '../../src/audio/kit';
 import { FESTIVE_BARS, TRACKS } from '../../src/audio/music';
+import { PADAYON_TRACKS } from '../../src/audio/padayon';
 import type { Group, NoiseOpts, ToneOpts } from '../../src/audio/synth';
 import type { TrackDef } from '../../src/audio/types';
 import { WORLD_TRACKS } from '../../src/audio/world-tracks';
-import { SCORES, hitBar } from '../../src/world/score';
+import { SCORES, VARIATIONS, VARIATION_IDS, hitBar } from '../../src/world/score';
 
 interface Note { step: number; t: number; end: number; midi: number; gain: number; attack: number; release?: number }
 
@@ -19,7 +20,8 @@ function render(track: TrackDef, steps = track.steps ?? FESTIVE_BARS * 16, from 
   };
   const g = {
     tone(o: ToneOpts) {
-      starts.push(step);
+      // A vibrato or a gate is a source of its own.
+      for (let k = (o.vibrato ? 1 : 0) + (o.chop ? 1 : 0); k >= 0; k--) starts.push(step);
       if (o.to === undefined || o.glide !== undefined) add(o.t, o.dur, o.to ?? o.freq, o.gain, Math.min(o.attack ?? 0.005, o.dur * 0.9), o.release);
     },
     noise(_: NoiseOpts) { starts.push(step); },
@@ -43,7 +45,7 @@ function hasMotif(notes: readonly Note[]): boolean {
     MOTIF.every(([at, up]) => heard.has(`${first.step + at * speed}:${first.midi + 5 + (up === 4 ? third : up)}`)))));
 }
 
-const HOME = { cebu: WORLD_TRACKS.cebu, onesky: WORLD_TRACKS.onesky, best: WORLD_TRACKS.best, nagaoka: WORLD_TRACKS.nagaoka, hanabi: WORLD_TRACKS.hanabi, golden: WORLD_TRACKS.golden, drones: WORLD_TRACKS.drones, universe: WORLD_TRACKS.universe, festive: TRACKS.festive!, relax: TRACKS.relax!, finale: TRACKS.finale!, orchestra: TRACKS.orchestra!, lantern: TRACKS.lantern! };
+const HOME = { cebu: WORLD_TRACKS.cebu, onesky: WORLD_TRACKS.onesky, best: WORLD_TRACKS.best, nagaoka: WORLD_TRACKS.nagaoka, hanabi: WORLD_TRACKS.hanabi, golden: WORLD_TRACKS.golden, drones: WORLD_TRACKS.drones, universe: WORLD_TRACKS.universe, festive: TRACKS.festive!, relax: TRACKS.relax!, finale: TRACKS.finale!, orchestra: TRACKS.orchestra!, lantern: TRACKS.lantern!, ...PADAYON_TRACKS };
 const names = Object.keys(HOME) as (keyof typeof HOME)[];
 
 describe('the motif', () => {
@@ -119,6 +121,62 @@ describe('compositions', () => {
       const tail = render(WORLD_TRACKS[id]).notes.filter((n) => n.step >= (SCORES[id].bars - 1) * 16 && n.midi >= 69);
       expect(tail.some((n) => n.midi % 12 === { golden: 5, universe: 2, onesky: 2 }[id])).toBe(true);
     }
+  });
+});
+
+describe('Padayon variations', () => {
+  it('are the six the score names', () => {
+    expect(Object.keys(PADAYON_TRACKS)).toEqual([...VARIATION_IDS]);
+  });
+
+  it.each(VARIATION_IDS)('%s has its length, stays light, and ends composed', (id) => {
+    const track = PADAYON_TRACKS[id]; const { bpm, bars } = VARIATIONS[id];
+    expect([track.bpm, track.steps]).toEqual([bpm, bars * 16]);
+    const { notes, starts, sd } = render(track);
+    const perStep = new Map<number, number>();
+    for (const step of starts) perStep.set(step, (perStep.get(step) ?? 0) + 1);
+    expect(Math.max(...perStep.values())).toBeLessThanOrEqual(14);
+    // Two sources a note at most.
+    for (let step = 0; step < bars * 16; step++) expect(notes.filter((n) => n.step <= step && n.end > step * sd + 0.001).length * 2).toBeLessThanOrEqual(60);
+    // Nothing scheduled past the end, and the last bar rests on the home chord.
+    expect(render(track, 16, bars * 16).starts).toEqual([]);
+    const home = id === 'padayon-orchestra' ? 4 : id === 'padayon-lantern' ? 0 : 2;
+    const last = notes.filter((n) => n.step >= (bars - 1) * 16 && n.gain > 0.03);
+    expect(last.every((n) => [0, 4, 7].includes((n.midi - home + 120) % 12))).toBe(true);
+    // The final chord is left alone to ring.
+    expect(notes.some((n) => n.step >= bars * 16 - 4)).toBe(false);
+  });
+
+  it('are six different settings, not one with the voices changed', () => {
+    const shape = VARIATION_IDS.map((id) => render(PADAYON_TRACKS[id]).notes.slice(0, 60).map((n) => `${n.step}:${n.midi % 12}`).join(' '));
+    expect(new Set(shape).size).toBe(VARIATION_IDS.length);
+  });
+});
+
+describe('the best-of reel', () => {
+  const { notes, starts, sd } = render(WORLD_TRACKS.best);
+
+  it('states the motif in the first bar', () => {
+    expect(hasMotif(notes.filter((n) => n.step < 16))).toBe(true);
+    expect(16 * sd).toBeLessThan(4);
+  });
+
+  it('is dark on the beat before midnight, then ends on the motif with its step home', () => {
+    const end = hitBar('best') * 16;
+    expect(starts.filter((s) => s >= end - 4 && s < end)).toEqual([]);
+    for (const n of notes) if (n.step < end) expect(n.t + n.attack + (n.release ? n.end - n.t - n.release : 0), `a note from step ${n.step}`).toBeLessThan((end - 2) * sd);
+    const coda = notes.filter((n) => n.step >= end + 16);
+    expect(hasMotif(coda)).toBe(true);
+    expect(coda.some((n) => n.step === end + 32 && n.midi === 74)).toBe(true);
+  });
+});
+
+describe('budots', () => {
+  it('keeps the lead under 900 Hz and never repeats a bar', () => {
+    const { notes } = render(WORLD_TRACKS.cebu);
+    const bars = [11, 12, 13].map((bar) => notes.filter((n) => n.step >> 4 === bar && n.midi >= 69 && n.release !== undefined));
+    for (const n of bars.flat()) expect(n.midi).toBeLessThanOrEqual(81);
+    expect(new Set(bars.map((bar) => bar.map((n) => `${n.step % 16}:${n.midi}`).join(' '))).size).toBe(3);
   });
 });
 

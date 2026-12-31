@@ -72,10 +72,33 @@ function low(c: Ctx, midi: number, steps: number, gain = 0.08): void {
 const kick = (c: Ctx, gain: number): void => boom(c.g, c.t, gain, 160, 0.15);
 const on = (c: Ctx, ...steps: number[]): boolean => steps.includes(c.i);
 /** Holds each chord from its change to the next one. */
-function halves(c: Ctx, s: Sheet, gain = 0.014, type: OscillatorType = 'triangle'): void {
+function halves(c: Ctx, s: Sheet, gain = 0.014, type: OscillatorType = 'triangle', voices?: readonly (readonly (readonly number[])[])[]): void {
   const two = s.chords[c.bar]!.length > 1;
   // One step late: nobody hears it under a slow swell, and the downbeat is crowded.
-  if (c.i === 1 || (two && c.i === 9)) pad(c.g, c.t, c.chord.slice(1), c.sd * (two ? 9 : 17), gain, type);
+  if (c.i === 1 || (two && c.i === 9)) pad(c.g, c.t, voices?.[c.bar]![c.i === 9 ? 1 : 0] ?? c.chord.slice(1), c.sd * (two ? 9 : 17), gain, type);
+}
+/** The same chords for the pads, each voice moving to the nearest octave of its next note. */
+const LED = new Map<Sheet, number[][][]>();
+function led(s: Sheet): number[][][] {
+  let out = LED.get(s);
+  if (out) return out;
+  let before = [59, 62, 66];
+  out = s.chords.map((bar) => bar.map((c) => (before = c.slice(1).map((n, k) => {
+    const near = before[k % before.length]!;
+    return [n - 12, n, n + 12].filter((m) => m >= 52 && m <= 71).reduce((a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a), n);
+  }))));
+  LED.set(s, out);
+  return out;
+}
+/** The bar before the last hit swells under the tune: bowed chord tones and a rising harp. */
+function swell(c: Ctx, s: Sheet, gain = 0.016): void {
+  if (c.bar !== s.chords.length - 1) return;
+  const bar = led(s)[c.bar]!;
+  if (c.i === 1 || c.i === 9) {
+    const dur = c.sd * (c.i === 1 ? 8 : 7);
+    for (const n of bar[c.i === 9 && bar.length > 1 ? 1 : 0]!) c.g.tone({ t: c.t, freq: hz(n), dur, gain: c.i === 1 ? gain * 0.7 : gain, wave: 'violin', attack: dur * 0.8, release: dur * 0.15, filter: { type: 'lowpass', freq: 2400 } });
+  }
+  if (c.i % 2 === 0) harp(c.g, c.t, tone(c, c.i >> 1), c.sd * 3, 0.01 + c.i * 0.0012);
 }
 /** One chord tone by index, wrapping into the next octave. */
 const tone = (c: Ctx, k: number): number => {
@@ -140,7 +163,8 @@ const dubai = compose('dubai', dubaiSheet, {
       sing(c, s.lead, b === 11 ? oud : trumpets, 0.06, -12);
       sing(c, s.counter, frenchHorn, 0.035);
     }
-    halves(c, s, b >= 8 ? 0.018 : 0.013, 'sawtooth');
+    halves(c, s, b >= 8 ? 0.018 : 0.013, 'sawtooth', led(s));
+    swell(c, s);
     // Frame drums, after the spire has been found. One breath of silence before the crown.
     if (b >= 2 && b !== 6 && b !== 7 && !(b === 11 && c.i >= 12)) {
       if (on(c, 0, 8)) kick(c, 0.24);
@@ -167,7 +191,7 @@ const sydneySheet = sheet(
   'D G Em7 A D G Em7 Bm G Em7,A7 D Bm,G Em7,F#m7 G,A7',
   [...SYDNEY.slice(0, 7), ...mel(
     `B5:12 A5:4 | G5:8 F#5:4 B5:4 | E5:8 G5:4 A5:4 |
-     F#5:6 A5:2 D6:8 | D6:4 B5:2 D6:2 B5:4 D6:4 | E6:6 D6:2 C#6:4 A5:4 | B5:4 D6:4 E6:4 C#6:4`,
+     F#5:6 A5:2 D6:8 | D6:6 B5:2 D6:4 G6:4 | E6:6 D6:2 C#6:4 A5:4 | B5:4 D6:4 E6:4 C#6:4`,
   )],
   `-:16 | -:8 B4:4 D5:4 | -:8 G4:4 B4:4 | -:4 C#5:4 E5:4 C#5:4 |
    F#4:8 A4:8 | B4:8 D5:8 | G4:8 B4:4 D5:4 |
@@ -195,19 +219,20 @@ const sydney = compose('sydney', sydneySheet, {
     sing(c, s.counter, falls ? cello : frenchHorn, 0.042);
     if (falls) {
       // The waterfall: nothing keeps time, only long chords and drops of light falling.
-      halves(c, s, 0.022, 'sawtooth');
+      halves(c, s, 0.022, 'sawtooth', led(s));
       if (c.i % 2 === 0) harp(c.g, c.t, tone(c, 8 - (c.i >> 1)), c.sd * 4, 0.028);
       if (on(c, 0)) low(c, c.chord[0]!, 15, 0.07);
       return;
     }
-    halves(c, s, 0.012);
+    halves(c, s, 0.012, 'triangle', led(s));
+    swell(c, s);
     // String engine, three plus three plus two, and held back for the last breath.
     if (on(c, 0, 3, 6, 8, 11, 14) && !(b === 13 && c.i > 8)) {
       for (const k of on(c, 0, 8) ? [0, 2] : [1]) strings(c.g, c.t, tone(c, k), c.sd * 1.5, 0.026);
     }
     if (b >= 2 && on(c, 0, 8)) kick(c, 0.22);
     if (b >= 4 && on(c, 4, 12)) skin(c.g, c.t, 0.11, 2100, 0.09);
-    if (b >= 4 && c.i % 4 === 2) air(c.g, c.t, 0.035, 0.03, 8500);
+    if (b >= 4 && c.i % 4 === 2) air(c.g, c.t, 0.024, 0.03, 8000);
     if (on(c, 0, 6, 8, 14)) low(c, c.chord[0]! + (c.i === 14 ? 7 : 0), c.i % 8 ? 2 : 5);
     // Glitter on the water.
     if (c.e >= 0.65 && c.i % 4 === 3) synth(c.g, c.t, tone(c, 6 + (c.i >> 2)), c.sd * 0.7, 0.013);
@@ -269,8 +294,9 @@ const paris = compose('paris', parisSheet, {
       sing(c, s.lead, b === 7 ? accordion : violin, 0.11);
       if (b >= 8) sing(c, s.lead, harp, 0.05, 12);
       sing(c, s.counter, b === 7 ? cello : frenchHorn, 0.042);
-      halves(c, s, 0.013, 'sawtooth');
+      halves(c, s, 0.013, 'sawtooth', led(s));
     }
+    swell(c, s);
     if (b >= 1 && b !== 6) lilt(c, b >= 7 ? 0.04 : 0.03);
     if (on(c, 0)) low(c, c.chord[0]!, s.chords[b]!.length > 1 ? 7 : 13, b === 6 ? 0.055 : 0.075);
     if (on(c, 8) && s.chords[b]!.length > 1) low(c, c.chord[0]!, 7, 0.075);
@@ -289,7 +315,7 @@ const hongkongSheet = sheet(
     `D5:3 D5:3 E5:2 G5:4 A5:4 | B5:6 A5:2 G5:4 E5:4 | E5:3 E5:3 G5:2 A5:4 G5:4 | F#5:6 E5:2 D5:4 -:4 |
      D5:3 D5:3 E5:2 G5:4 B5:4 | C6:4 B5:2 A5:2 G5:2 A5:2 F#5:4 | A5:8 G5:4 E5:4 | F#5:4 G5:2 A5:2 B5:8 |
      E5:4 B5:6 A5:2 G5:4 | E5:2 G5:2 A5:4 B5:2 A5:2 D6:4 | C6:6 B5:2 D6:4 B5:4 | E6:6 D6:2 C#6:4 E6:4 |
-     B5:3 B5:3 D6:2 E6:4 G6:4 | E6:4 C6:2 A5:2 D6:4 F#5:2 A5:2`,
+     B5:3 B5:3 D6:2 E6:4 G6:4 | E6:4 C6:2 A5:2 D6:4 E6:2 F#6:2`,
   ),
   `-:16 | -:8 G4:2 A4:2 B4:4 | -:16 | -:8 A4:2 B4:2 D5:4 |
    B4:8 D5:8 | E5:8 D5:8 | C5:8 C5:8 | D#5:8 F#5:8 |
@@ -320,7 +346,7 @@ const hongkong = compose('hongkong', hongkongSheet, {
     } else if (b < 8) {
       sing(c, s.lead, flute, 0.15);
       sing(c, s.counter, cello, 0.045);
-      halves(c, s, 0.018);
+      halves(c, s, 0.018, 'triangle', led(s));
       // Something is coming under the water.
       if (b === 7 && c.i === 4) for (let k = 0; k < 4; k++) boom(c.g, c.t + k * c.sd * 3, 0.1 + k * 0.05, 130, 0.14);
       if (on(c, 0)) low(c, c.chord[0]!, 14, 0.065);
@@ -332,7 +358,8 @@ const hongkong = compose('hongkong', hongkongSheet, {
       sing(c, s.counter, frenchHorn, 0.042);
       if (c.i % 2 === 0 && !on(c, 0, 8)) strings(c.g, c.t, tone(c, [0, 1, 2, 1][(c.i >> 1) % 4]!), c.sd * 1.2, 0.018);
     }
-    halves(c, s, 0.011);
+    halves(c, s, 0.011, 'triangle', led(s));
+    swell(c, s);
     // Festive drum: a long-short-short figure, answered by wood.
     if (b >= 1) {
       if (on(c, 0, 8)) kick(c, b >= 8 ? 0.26 : 0.17);
@@ -387,7 +414,7 @@ const rio = compose('rio', rioSheet, {
     if (night) {
       sing(c, s.lead, flute, 0.17);
       sing(c, s.counter, cello, 0.05);
-      halves(c, s, 0.016);
+      halves(c, s, 0.016, 'triangle', led(s));
       // Only the shaker and a soft heart while the queen rises.
       if (c.i % 2 === 0) skin(c.g, c.t, c.i % 4 ? 0.025 : 0.012, 5200, 0.04);
       if (on(c, 0)) low(c, c.chord[0]!, 6, 0.065);
@@ -399,11 +426,14 @@ const rio = compose('rio', rioSheet, {
     if (b >= 4) sing(c, s.lead, flute, 0.035);
     if (b >= 11) sing(c, s.lead, violin, 0.03, -12);
     sing(c, s.counter, frenchHorn, 0.038);
+    // The batucada had no harmony under it: a soft bed, so the last tone-up is felt.
+    halves(c, s, b >= 11 ? 0.011 : 0.007, 'triangle', led(s));
+    swell(c, s);
     // Surdo: muted on one, open on two.
     if (on(c, 0, 8)) kick(c, 0.08);
     if (on(c, 4, 12)) boom(c.g, c.t, 0.24, 140, 0.26);
     // Pandeiro and shaker: the accent sits just before each beat.
-    skin(c.g, c.t, [0.028, 0.012, 0.018, 0.042][c.i % 4]!, 5000, 0.035);
+    skin(c.g, c.t, [0.024, 0.011, 0.016, 0.034][c.i % 4]!, 5000, 0.035);
     // Tamborim.
     if (b >= 2 && on(c, 0, 3, 6, 10, 13)) wood(c.g, c.t, 0.04, 1500);
     // Partido alto on the little guitar.

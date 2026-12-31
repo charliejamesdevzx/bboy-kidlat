@@ -1,4 +1,4 @@
-import type { ShowId } from '../world/score';
+import type { ShowId, VariationId } from '../world/score';
 import type { Group } from './synth';
 
 export type BoomKind =
@@ -29,7 +29,7 @@ export interface AudioLevels {
 
 export type DrumKind = 'kick' | 'snare' | 'hat' | 'taiko' | 'wood';
 
-export type MusicTrack = 'festive' | 'relax' | 'finale' | 'orchestra' | 'lantern' | ShowId;
+export type MusicTrack = 'festive' | 'relax' | 'finale' | 'orchestra' | 'lantern' | ShowId | VariationId;
 export type UiSound = 'tap' | 'select' | 'unlock' | 'tick' | 'go';
 
 export const FINALE_BPM = 128;

@@ -1,5 +1,6 @@
 import { HOME, type World } from '../engine/world';
 import type { Director } from '../modes/director';
+import { BRIDGE_LEAD, INTERLUDE_SECS } from '../audio/interludes';
 import { showSecs, type DestId, type ShowId } from './score';
 import { Show } from './show';
 import { SHOWS } from './shows';
@@ -10,7 +11,8 @@ export interface Running { group: number; seconds: number; show: Show }
 const tail = (id: ShowId): number => (id === 'onesky' ? 3.4 : id === 'golden' || id === 'universe' ? 1.6 : 0.6);
 /** Seconds between arriving somewhere and its first beat. */
 export const ARRIVE = 0.75;
-export const tripSeconds = (ids: readonly ShowId[]): number => ids.reduce((s, id) => s + showSecs(id) + tail(id) + ARRIVE, 0);
+/** Between two stops the music never stops: an interlude carries it, and sets how long the gap is. */
+export const tripSeconds = (ids: readonly ShowId[]): number => ids.reduce((s, id, i) => s + showSecs(id) + (i + 1 < ids.length ? INTERLUDE_SECS - BRIDGE_LEAD : tail(id) + ARRIVE), 0);
 
 /** Starts one performance. `delay` is how long until its music's first beat. */
 export function perform(d: Director, world: World, id: ShowId, delay: number, onEnd: () => void, solid = true): Running {

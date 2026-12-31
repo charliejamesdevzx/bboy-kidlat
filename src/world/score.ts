@@ -53,9 +53,10 @@ export const SCORES: Record<ShowId, Score> = {
   // 25 Pilipinas, 28 half a bar of silence and then the count: 5 on the last beat of bar 28, 4-3-2-1 on the beats of bar 29,
   // 30 midnight, 31 Pag-asa (gentle), 34 Padayon.
   onesky: { ...s(88, 0.05, 0.1, 0.2, 0.35, 0.45, 0.55, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.8, 0.45, 0.5, 0.5, 0.75, 0.85, 0.9, 0.2, 0.35, 0.65, 0.85, 0.4, 0.5, 0.65, 0.75, 0.85, 0.1, 0.25, 1, 0.4, 0.3, 0.25, 0.2, 0.1), coda: 6 },
-  // BEST OF BBOY KIDLAT, 45 seconds: 0-3 Japan, 4-6 the great harbour, 7-10 Living Sky (hushed, the player's turn),
-  // 11-13 Midnight Singularity, 14-15 the sky tears through many cities, 16-18 home to Cebu, 19 the grand hit, 20 ringing out.
-  best: s(112, 0.15, 0.3, 0.5, 0.7, 0.75, 0.85, 0.9, 0.35, 0.25, 0.4, 0.5, 0.6, 0.7, 0.85, 0.55, 0.9, 0.8, 0.9, 0.95, 1, 0.3),
+  // BEST OF BBOY KIDLAT, 56 seconds: 0-1 Cebu and the first notes of Padayon, 2-3 Omagari, 4-5 Golden Heaven, 6-7 Sydney,
+  // 8 Dubai, 9 Paris, 10-12 drones (whale, then jeepney), 13 the portal, 14 the galaxy, 15-16 the phoenix, 17 held breath,
+  // 18-20 parols, sun and three stars, 21-22 the flag and the climb (last beat of 22 silent), 23 midnight, 24-25 Padayon.
+  best: { ...s(112, 0.35, 0.45, 0.45, 0.6, 0.5, 0.55, 0.75, 0.85, 0.9, 0.7, 0.45, 0.5, 0.6, 0.5, 0.8, 0.85, 0.9, 0.2, 0.55, 0.65, 0.75, 0.9, 0.95, 1, 0.35, 0.25), coda: 3 },
 };
 
 /** 0-based bar whose downbeat carries the last big hit. */
@@ -70,4 +71,16 @@ export const TRACK_TITLES: Record<ShowId, string> = {
   rio: 'Carnaval das Estrelas', montreal: 'Aurora in Motion', liuyang: 'Dynasty of Light', rhine: 'Castles Beneath the Stars', newyork: 'Liberty Rising',
   taipei: 'Midnight Ascension', cebu: 'Padayon — Bagong Taon, Bagong Pag-asa', golden: 'A Thousand Falling Stars', drones: 'Drone Symphony',
   universe: 'Symphony of the Cosmos', onesky: 'One Sky, One World', best: 'Best of BBOY KIDLAT',
+};
+
+/** Padayon in other clothes: the same melody, for the soundtrack and for quiet places in the app. */
+export const VARIATION_IDS = ['padayon-piano', 'padayon-fiesta', 'padayon-orchestra', 'padayon-electronic', 'padayon-koto', 'padayon-lantern'] as const;
+export type VariationId = (typeof VARIATION_IDS)[number];
+export const VARIATIONS: Record<VariationId, { title: string; bpm: number; bars: number }> = {
+  'padayon-piano': { title: 'Padayon (Piano)', bpm: 72, bars: 16 },
+  'padayon-fiesta': { title: 'Padayon (Fiesta)', bpm: 116, bars: 24 },
+  'padayon-orchestra': { title: 'Padayon (Orchestra)', bpm: 80, bars: 20 },
+  'padayon-electronic': { title: 'Padayon (Electronic)', bpm: 124, bars: 28 },
+  'padayon-koto': { title: 'Padayon (Sa Japan)', bpm: 76, bars: 16 },
+  'padayon-lantern': { title: 'Padayon (Parol)', bpm: 66, bars: 14 },
 };

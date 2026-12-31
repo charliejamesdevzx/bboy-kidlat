@@ -147,9 +147,14 @@ export const felt: Voice = (g, t, m, dur, gain) => {
 export const guitar: Voice = (g, t, m, dur, gain) => {
   g.tone({ t, freq: hz(m), dur: Math.max(0.5, dur * 1.3), gain, wave: 'nylon', attack: 0.003, filter: { type: 'lowpass', freq: 3200, to: 900 } });
 };
-/** The playful budots lead: every note is flicked up from below. */
+/** Bamboo flute: leans into the note from below, more breath, a slow wide vibrato. */
+export const shakuhachi: Voice = (g, t, m, dur, gain) => {
+  g.tone({ t, freq: hz(m) * 0.965, to: hz(m), glide: Math.min(0.14, dur * 0.3), dur, gain, wave: 'flute', attack: Math.min(0.12, dur * 0.3), release: Math.min(0.35, dur * 0.4), vibrato: { rate: 4.3, depth: hz(m) * 0.007 } });
+  g.noise({ t, dur: Math.min(0.4, dur), gain: gain * 0.2, attack: 0.03, filter: { type: 'bandpass', freq: hz(m) * 1.5, q: 1.2 } });
+};
+/** The playful budots lead: every note is flicked up from below, and rounded off so it can dance without piercing. */
 export const tiw: Voice = (g, t, m, dur, gain) => {
-  g.tone({ t, freq: hz(m - 3), to: hz(m), glide: 0.045, dur, gain, type: 'square', attack: 0.004, release: Math.min(0.06, dur * 0.4), filter: { type: 'lowpass', freq: 3200 } });
+  g.tone({ t, freq: hz(m - 3), to: hz(m), glide: 0.045, dur, gain, type: 'square', attack: 0.006, release: Math.min(0.06, dur * 0.4), filter: { type: 'lowpass', freq: 1900, to: 1200 } });
 };
 
 /**

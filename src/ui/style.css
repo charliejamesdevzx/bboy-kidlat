@@ -49,6 +49,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Heads-up display */
 .hud { transition: opacity .4s; }
 .hud.off { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+/* A fading button must not catch the first gesture of the mode that hid it. */
+.hud.off * { pointer-events: none !important; }
 .top { position: absolute; top: calc(12px + var(--t)); left: calc(16px + var(--l)); right: calc(12px + var(--r)); display: flex; justify-content: space-between; align-items: flex-start; }
 .logo { font-family: var(--sign); font-size: 21px; line-height: 1; color: var(--gold); text-align: left; text-shadow: 0 2px 0 var(--red), 0 3px 10px rgb(0 0 0 / .8); padding: 6px 0; }
 .clock { display: block; font: 700 16px/1.2 var(--text); color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 7px; text-shadow: 0 1px 6px #000; }

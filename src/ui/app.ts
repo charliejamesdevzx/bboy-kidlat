@@ -1,4 +1,6 @@
 import { AudioEngine } from '../audio';
+import type * as Album from './album';
+import type { AlbumView } from './album';
 import type { Vec3 } from '../engine/particle';
 import { follow } from '../engine/sync';
 import { HOME, type World } from '../engine/world';
@@ -20,7 +22,8 @@ import { LIMITS, cleanText, decodeShared, encodeShared, type Greeting, type Shar
 import { decodeSong } from '../share/orchestra-codec';
 import type { Store } from '../storage/store';
 import type * as Fest from '../world/festival';
-import { DEST_IDS, type DestId, type ShowId } from '../world/score';
+import type { MusicTrack, TrackDef } from '../audio/types';
+import { DEST_IDS, showSecs, type DestId, type ShowId } from '../world/score';
 import { download, h, icon, share } from './dom';
 import { greetingCard } from './greeting';
 import { lesson, livingBar } from './living';
@@ -29,7 +32,7 @@ import { panel, type PanelId } from './panels';
 import { sachet } from './sachet';
 import { Studio } from './studio';
 
-type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax' | 'living' | 'wish' | 'orchestra';
+type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax' | 'living' | 'wish' | 'orchestra' | 'album';
 const SHUFFLE = 'shuffle';
 /** A Sky Orchestra song in the address. */
 const songInHash = (): string => { const c = /^#o=([A-Za-z0-9_-]+)$/.exec(location.hash)?.[1] ?? ''; return c && decodeSong(c) ? c : ''; };
@@ -61,6 +64,9 @@ export class App {
   sky: LivingSky | null = null;
   /** Sky Orchestra: while set, the sky is an instrument. */
   orc: SkyOrchestra | null = null;
+  discs: AlbumView | null = null;
+  /** The interlude now playing: where it leads, and when that show's music is due. */
+  private bridge: { to: ShowId; at: number } | null = null;
   private booth: Studio | null = null;
   private lastFired: { id: string; at: number } | null = null;
   private slim = false;
@@ -135,7 +141,7 @@ export class App {
     this.skipFrame = false;
     this.last = now;
     dt = Math.min(dt, this.mode === 'finale' ? 0.25 : 0.08);
-    if (this.paused) return;
+    if (this.paused || this.mode === 'album') return;
     const goal = this.mode === 'finale' || this.mode === 'count' ? 1 : this.slow ? 0.28 : 1;
     this.speed += (goal - this.speed) * Math.min(1, dt * 5);
     let sim = this.frozen ? 0 : dt * this.speed;
@@ -197,7 +203,7 @@ export class App {
       h('div', {}, h('p', { class: 'sub' }, 'Ang Pambansang Paputok'), h('p', { class: 'tag' }, 'Hindi lang paputok. Pati langit, magre-restart.')),
       ...(note ? [h('p', { class: 'shared' }, note)] : []),
       h('div', { class: 'cta' }, h('button', { class: 'sign go', type: 'button', id: 'go', click: () => void this.begin() }, t('light')),
-        h('button', { type: 'button', class: 'pill gold', id: 'go-best', click: () => void this.begin().then(() => this.travel(['best'])) }, icon('play'), `${t('best')} · 0:45`)),
+        h('button', { type: 'button', class: 'pill gold', id: 'go-best', click: () => void this.begin().then(() => this.travel(['best'])) }, icon('play'), `${t('best')} · 0:56`)),
       h('div', { class: 'note' }, h('span', {}, t('warn')), h('label', { style: 'pointer-events:auto;cursor:pointer;padding:11px 0;color:var(--ink)' }, flash, t('gentler'))),
       h('div', { class: 'langs', role: 'group', 'aria-label': t('language') }, ...LANGS.map((l) => h('button', { type: 'button', lang: l.id === 'ceb' ? 'ceb' : l.id, 'aria-pressed': String(l.id === s.lang), click: () => { s.lang = l.id; this.applySettings(); } }, l.label))),
     );
@@ -246,7 +252,7 @@ export class App {
     this.hud.replaceChildren(
       h('div', { class: 'top' },
         h('div', { class: 'left' }, h('button', { type: 'button', class: 'logo', 'aria-label': 'BBOY KIDLAT 2027', click: () => { if (++this.logoTaps >= 7) { this.logoTaps = 0; this.unlockSecret('secret'); } } }, 'BBOY KIDLAT', this.clock),
-          h('div', { class: 'quick' }, h('button', { type: 'button', class: 'pill gold', id: 'best', title: t('bestSub'), 'aria-label': `${t('best')}, 0:45`, click: () => void this.travel(['best']) }, icon('play'), t('bestShort')), h('button', { type: 'button', class: 'pill', id: 'living', title: `${t('livingSub')} (L)`, click: () => this.living() }, icon('hand'), t('living')), h('button', { type: 'button', class: 'pill', id: 'orchestra', 'aria-label': t('orchestra'), title: `${t('orchestraSub')} (O)`, click: () => this.orchestra() }, icon('music'), h('span', {}, t('orchestra'))))),
+          h('div', { class: 'quick' }, h('button', { type: 'button', class: 'pill gold', id: 'best', title: t('bestSub'), 'aria-label': `${t('best')}, 0:56`, click: () => void this.travel(['best']) }, icon('play'), t('bestShort')), h('button', { type: 'button', class: 'pill', id: 'living', title: `${t('livingSub')} (L)`, click: () => this.living() }, icon('hand'), t('living')), h('button', { type: 'button', class: 'pill', id: 'orchestra', 'aria-label': t('orchestra'), title: `${t('orchestraSub')} (O)`, click: () => this.orchestra() }, icon('music'), h('span', {}, t('orchestra'))))),
         h('div', { class: 'tools' },
           tool(s.audio.muted ? 'mute' : 'sound', `${t('sound')} (M)`, () => this.toggleMute()),
           tool(this.paused ? 'play' : 'pause', `${this.paused ? t('resume') : t('pause')} (P)`, () => this.togglePause()),
@@ -302,7 +308,7 @@ export class App {
     const l = timeLeft(NEW_YEAR_PH, Date.now());
     this.clock.replaceChildren(...(l.done ? [t('hny')] : [clockText(l), ' ', h('i', {}, t('untilNY'))]));
     // At ten seconds to midnight in the Philippines, the sky takes over.
-    if (!l.done && l.total <= 10 && !this.midnightDone && ['play', 'living', 'orchestra', 'wish'].includes(this.mode) && !this.paused) { this.midnightDone = true; this.countdown(l.total); }
+    if (!l.done && l.total <= 10 && !this.midnightDone && ['play', 'living', 'orchestra', 'wish', 'album'].includes(this.mode) && !this.paused) { this.midnightDone = true; this.countdown(l.total); }
   }
 
   select(id: string): void {
@@ -317,6 +323,7 @@ export class App {
   private press(id: string, on: boolean): void { this.hud.querySelector(`#${id}`)?.setAttribute('aria-pressed', String(on)); this.audio.ui('tap'); }
 
   togglePause(): void {
+    if (this.mode === 'album') { this.discs?.toggle(); return; }
     if (this.mode === 'intro') return;
     this.paused = !this.paused;
     if (this.paused) { this.audio.suspend(); this.overlay.append(h('div', { class: 'paused', id: 'paused' }, t('paused'))); }
@@ -405,7 +412,7 @@ export class App {
   }
 
   /* ---------- modes ---------- */
-  private clearStage(): void { this.songAt = null; this.leaveStudio(); this.leaveSky(); this.leaveOrchestra(); this.trip = null; this.lastFired = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
+  private clearStage(): void { this.songAt = null; this.bridge = null; this.leaveStudio(); this.leaveSky(); this.leaveOrchestra(); this.leaveAlbum(); this.trip = null; this.lastFired = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
 
   finale(): void { this.playBig('finale'); }
   tour(): void { this.playBig('tour'); }
@@ -429,7 +436,7 @@ export class App {
 
   private endFinale(complete: boolean): void {
     if (this.mode !== 'finale') return;
-    this.songAt = null; this.director.clock.cancel(this.finaleGroup); this.leaveSky();
+    this.songAt = null; this.bridge = null; this.director.clock.cancel(this.finaleGroup); this.leaveSky();
     this.world.setParty(0); this.world.shot(HOME, 2); this.world.setVenue(null); this.world.setNight(1);
     this.trip = null; this.ui.classList.remove('showing');
     this.mode = 'play'; this.lastAction = performance.now();
@@ -465,15 +472,24 @@ export class App {
     void this.audio.unlock().then(() => { if (this.trip === trip) this.arrive(); });
   }
 
+  /** Music for the journey: starts as one stop ends and leads into the next one's first beat. */
+  private passage(from: ShowId, to: ShowId): void {
+    const { fest } = this; if (!fest) return;
+    this.songAt = null; // The song clock belongs to the passage now, not to a show.
+    this.audio.addTracks({ interlude: fest.interlude(from, to) } as Partial<Record<MusicTrack, TrackDef>>);
+    this.audio.startMusic('interlude' as MusicTrack);
+    this.bridge = { to, at: this.director.clock.now + fest.INTERLUDE_SECS };
+  }
   private arrive(): void {
     const { trip, fest } = this;
     if (!trip || !fest) return;
     const id = trip.ids[trip.at]!; const { abroad } = this.store.data;
-    // The highlight reel opens in Japan and always travels: the places are half the point.
-    const place = id === 'best' ? 'hanabi' : id === 'golden' ? 'nagaoka' : id;
+    // The highlight reel always travels: the places are half the point.
+    const place = id === 'golden' ? 'nagaoka' : id;
     const art = place in fest.SKYLINES ? fest.SKYLINES[place as keyof typeof fest.SKYLINES] : null;
     const { clock } = this.director;
-    this.audio.stopMusic(0.6);
+    const bridge = this.bridge?.to === id ? this.bridge : null;
+    if (!bridge) { this.audio.stopMusic(0.6); this.bridge = null; }
     const solid = abroad || id === 'best' || id === 'golden';
     this.world.setVenue(art, solid); this.world.setParty(0);
     const bare = (name: Parameters<typeof icon>[0], label: string, btnId: string, click: () => void): HTMLElement => h('button', { type: 'button', class: 'tool', id: btnId, 'aria-label': label, title: label, click }, icon(name));
@@ -483,10 +499,13 @@ export class App {
       h('button', { type: 'button', class: 'sign quiet', id: 'home', click: () => this.endFinale(false) }, t('endTrip'))));
     this.finaleGroup = this.director.newGroup();
     // Land first, then the first beat.
-    clock.at(clock.now + 0.6, () => {
+    clock.at(bridge ? Math.max(clock.now, bridge.at) : clock.now + 0.6, () => {
+      this.bridge = null;
       const delay = Math.max(0.15, this.audio.startMusic(id));
       this.songAt = clock.now + delay;
       this.finaleGroup = fest.perform(this.director, this.world, id, delay, () => this.nextStop(true), solid).group;
+      const next = trip.ids[trip.at + 1];
+      if (next) clock.at(this.songAt + showSecs(id) - fest.BRIDGE_LEAD, () => this.passage(id, next), this.finaleGroup);
     }, this.finaleGroup);
   }
 
@@ -600,6 +619,21 @@ export class App {
     if (code) this.orc.load(code); // after the bar, so it can announce it
   }
   private leaveOrchestra(): void { this.orc?.dispose(); this.orc = null; }
+  /** The soundtrack on its own, away from the fireworks. */
+  async album(): Promise<void> {
+    if (this.mode === 'intro' || this.mode === 'album' || !(await this.loadFest())) return;
+    let m: typeof Album;
+    try { m = await import('./album'); } catch { this.toast(t('offline'), 5); return; }
+    if ((this.mode as Mode) === 'album') return;
+    if (this.paused) this.togglePause();
+    this.clearStage(); this.mode = 'album'; this.hud.classList.add('off'); const s = this.store.data.settings;
+    this.discs = m.openAlbum({ audio: this.audio, volume: () => s.audio.music, setVolume: (v) => { s.audio.music = v; this.applySettings(); },
+      muted: () => s.audio.muted, toggleMute: () => this.toggleMute(), calm: () => s.reduceFlash || s.reduceMotion, close: () => this.endAlbum() });
+    this.overlay.replaceChildren(this.discs.el);
+  }
+  private leaveAlbum(): void { this.discs?.dispose(); this.discs = null; }
+  endAlbum(): void { if (this.mode !== 'album') return; this.leaveAlbum(); this.last = performance.now(); this.backToPlay(); }
+
   endOrchestra(): void { if (this.mode !== 'orchestra') return; this.leaveOrchestra(); this.world.shot(HOME, 1.5); if (this.paused) this.togglePause(); this.backToPlay(); }
 
   /** One wish goes up as a lantern and becomes a star. */
@@ -747,7 +781,7 @@ export class App {
     addEventListener('orientationchange', () => setTimeout(() => this.world.resize(), 250));
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); }
-      else if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); if (!this.paused) this.audio.resume(); }
+      else if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); if (!this.paused && !this.discs?.holding) this.audio.resume(); }
     });
     addEventListener('hashchange', () => {
       const song = songInHash();
@@ -771,8 +805,9 @@ export class App {
 
   private key = (e: KeyboardEvent): void => {
     const el = e.target as HTMLElement;
-    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.booth) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'orchestra') { if (this.overlay.querySelector('#orc-sheet:not([hidden])')) this.overlay.querySelector<HTMLElement>('#orc-more')?.click(); else this.endOrchestra(); } else if (this.mode === 'wish') this.overlay.querySelector<HTMLElement>('#keep, #wish-out')?.click(); else if (this.mode === 'living') this.endLiving(); else if (this.mode === 'relax') this.backToPlay(); return; }
+    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.booth) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'album') this.endAlbum(); else if (this.mode === 'orchestra') { if (this.overlay.querySelector('#orc-sheet:not([hidden])')) this.overlay.querySelector<HTMLElement>('#orc-more')?.click(); else this.endOrchestra(); } else if (this.mode === 'wish') this.overlay.querySelector<HTMLElement>('#keep, #wish-out')?.click(); else if (this.mode === 'living') this.endLiving(); else if (this.mode === 'relax') this.backToPlay(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    if (this.mode === 'album') { this.discs?.key(e); return; }
     if (this.mode === 'relax') { this.backToPlay(); return; }
     if (this.mode === 'living') { this.livingKey(e, el); return; }
     if (this.mode === 'orchestra') { if (this.orc?.key(e) || e.repeat) return; const k = e.key.toLowerCase(); if (k === 'm') this.toggleMute(); else if (k === 'p') this.togglePause(); return; }

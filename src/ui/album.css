@@ -1,0 +1,102 @@
+/* The soundtrack: a sleeve (the parol), the deck under it, the track list beside or below. */
+.album { --a: #ffc83d; --c: #3f86ff; position: fixed; inset: 0; z-index: 30; pointer-events: auto; display: grid; grid-template: 'head' auto 'cover' clamp(112px, 29vh, 340px) 'deck' auto 'list' minmax(132px, 1fr) / minmax(0, 1fr); overflow: hidden auto; background: var(--night); padding: var(--t) var(--r) var(--b) var(--l); text-align: left; }
+.album header { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px 14px; border-bottom: 4px solid; border-image: repeating-linear-gradient(90deg, var(--red) 0 22px, var(--gold) 22px 44px, #1f55c8 44px 66px) 4; }
+.album h2 { font: 700 15px/1.15 var(--text); color: var(--soft); min-width: 0; }
+.album h2 span { font: 400 16px/1.2 var(--sign); color: var(--gold); margin-right: 4px; white-space: nowrap; }
+#alb-close { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; }
+
+.alb-cover { grid-area: cover; position: relative; min-height: 0; overflow: hidden; }
+.alb-cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.alb-mark { position: absolute; left: 14px; top: 10px; font-family: var(--sign); line-height: 1; text-shadow: 0 2px 0 rgb(0 0 0 / .6); }
+.alb-mark b { display: block; font-weight: 400; font-size: clamp(13px, 2.1vw, 22px); letter-spacing: .14em; color: var(--ink); }
+.alb-mark em { display: block; font-style: normal; font-size: clamp(34px, 5.2vw, 68px); color: var(--gold); text-shadow: 2px 2px 0 var(--red), 4px 4px 0 #7c0d1c; margin: 2px 0 6px; }
+.alb-mark span { display: inline-block; font: 700 clamp(12px, 1.3vw, 16px)/1 var(--text); letter-spacing: .08em; text-transform: uppercase; background: #fff8e6; color: #0b0a14; padding: 5px 8px 4px; transform: rotate(-2deg); box-shadow: 3px 3px 0 var(--red); text-shadow: none; }
+.alb-sleeve { position: absolute; left: 14px; bottom: 8px; font-weight: 700; font-size: 14px; color: var(--soft); text-shadow: 0 1px 4px #000; }
+.alb-cover.wide .alb-mark { top: 50%; transform: translateY(-62%); }
+
+.alb-deck { grid-area: deck; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: linear-gradient(#131b44, #0b1030); border-block: 2px solid var(--a); }
+.alb-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.alb-no { flex: none; font: 400 17px/1 var(--sign); color: #0b0a14; background: var(--a); border-radius: 8px; padding: 9px 8px 8px; }
+.alb-now p { min-width: 0; }
+.alb-place { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alb-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 19px; line-height: 1.12; text-wrap: balance; }
+.alb-place { font-size: 15px; color: var(--soft); }
+.alb-seek { display: flex; align-items: center; gap: 8px; }
+.alb-time { flex: none; min-width: 2.4em; font-weight: 700; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; text-align: center; }
+.album input[type='range'] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 44px; background: transparent; cursor: pointer; }
+.album input[type='range']::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--a) var(--p, 0%), #2b376b var(--p, 0%)); }
+.album input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: #fff8e6; border: 4px solid var(--a); }
+.album input[type='range']::-moz-range-track { height: 8px; border-radius: 4px; background: #2b376b; }
+.album input[type='range']::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--a); }
+.album input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff8e6; border: 4px solid var(--a); }
+#alb-volume { --p: 0%; }
+#alb-volume::-webkit-slider-runnable-track { background: #3a4a8c; }
+
+.alb-transport { display: flex; align-items: center; justify-content: space-between; max-width: 360px; width: 100%; margin: 0 auto; }
+.alb-transport button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; font-size: 26px; line-height: 1; position: relative; }
+.alb-transport button[aria-pressed='true'] { color: var(--gold); box-shadow: 0 -3px 0 var(--gold) inset; border-radius: 0; }
+#alb-repeat[data-mode='one']::after { content: '1'; position: absolute; right: 7px; top: 5px; font: 700 13px/1 var(--text); }
+#alb-prev .ico { transform: scaleX(-1); }
+#alb-prev .ico, #alb-next .ico { width: 32px; height: 32px; stroke-width: 3; }
+.alb-transport #alb-play { width: 60px; height: 56px; background: var(--gold); color: #1a0d02; box-shadow: 0 5px 0 #a8480a; }
+#alb-play .ico { width: 30px; height: 30px; fill: currentColor; stroke-width: 3; }
+.alb-extra { display: flex; align-items: center; gap: 8px; max-width: 420px; width: 100%; margin: 0 auto; }
+#alb-cont { flex: none; height: 44px; padding: 0 10px; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 0 0 2px var(--line) inset; white-space: nowrap; }
+#alb-cont[aria-pressed='true'] { background: var(--blue); color: #020617; box-shadow: none; }
+#alb-mute { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+
+.alb-list { grid-area: list; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 8px 16px; }
+.alb-list h3 { font: 400 17px/1.2 var(--sign); color: var(--gold); padding: 14px 6px 8px; border-bottom: 3px double #56649f; }
+.alb-list ol { list-style: none; padding: 0; }
+.alb-track { width: 100%; min-height: 52px; display: grid; grid-template-columns: 30px minmax(0, 1fr) 18px 38px; align-items: center; gap: 8px; padding: 6px; text-align: left; border-bottom: 1px dashed var(--line); border-left: 4px solid transparent; }
+.alb-track:hover { background: #111946; }
+.alb-track:focus-visible { outline-offset: -3px; }
+.alb-track .n { font: 400 14px/1 var(--sign); color: var(--a); }
+.alb-track .who { min-width: 0; }
+.alb-track b { display: block; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
+.alb-track small { display: block; font-size: 14px; color: var(--soft); }
+.alb-track .len { font-size: 14px; color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+.alb-track[aria-current='true'] { background: #fff8e6; color: #0b0a14; border-left-color: var(--a); }
+.alb-track[aria-current='true'] .n { color: #7c0d1c; }
+.alb-track[aria-current='true'] :is(small, .len) { color: #3a3550; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; visibility: hidden; }
+.eq i { flex: 1; height: 6px; background: #7c0d1c; }
+.eq i:nth-child(2) { height: 14px; }
+.eq i:nth-child(3) { height: 9px; }
+.alb-track[aria-current='true'] .eq { visibility: visible; }
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .album { grid-template: 'head head' auto 'cover list' minmax(120px, 1fr) 'deck list' auto / minmax(360px, 46%) minmax(0, 1fr); overflow: hidden; }
+  .alb-list { padding: 4px clamp(16px, 4vw, 56px) 32px; border-left: 2px solid var(--line); }
+  .alb-deck { padding: 12px 24px 16px; }
+}
+/* A phone on its side: sleeve and deck on the left, list on the right. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .album { grid-template: 'head head' auto 'cover list' minmax(56px, 1fr) 'deck list' auto / minmax(300px, 46%) minmax(0, 1fr); overflow: hidden; }
+  .album header { padding-block: 0; }
+  .alb-deck { gap: 0; padding: 4px 10px; }
+  .alb-title { font-size: 17px; }
+  .alb-place { font-size: 13px; }
+  .alb-no { font-size: 14px; padding: 6px; }
+  .album input[type='range'] { height: 44px; }
+  .alb-transport #alb-play { height: 46px; box-shadow: 0 3px 0 #a8480a; }
+  .alb-transport button { height: 44px; }
+  .alb-list { border-left: 2px solid var(--line); }
+  .alb-mark em { font-size: 26px; margin-bottom: 2px; }
+  .alb-mark b { font-size: 11px; }
+  .alb-mark span { font-size: 11px; padding: 3px 5px; }
+  .alb-sleeve { display: none; }
+}
+@media (max-width: 420px) {
+  .album h2 { font-size: 0; }
+  .album h2 span { font-size: 15px; }
+  .alb-sleeve { display: none; }
+}
+@media (max-width: 420px) and (max-height: 640px) {
+  .album { grid-template-rows: auto 96px auto minmax(150px, 1fr); }
+  .alb-deck { gap: 0; padding-block: 4px; }
+  .alb-now { display: flex; }
+  .alb-title { font-size: 17px; }
+  .alb-place { font-size: 13px; }
+  .alb-mark em { font-size: 28px; margin-bottom: 3px; }
+}

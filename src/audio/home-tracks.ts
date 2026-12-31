@@ -1,8 +1,9 @@
 /** Japan, Cebu, the specials and the two journeys: the pieces that carry the BBOY KIDLAT motif. */
 import {
-  accordion, air, bass, bed, boom, brass, broken, cello, chime, felt, flute, frenchHorn, fresh, glass, guitar, harmony, harp, horn, hz, koto, kulintangGong, line, on, pad,
-  piano, reed, show, sing, skin, solo, strings, synth, taiko, tiw, tremolo, trumpets, upper, upright, violin, warm, wood, type Ctx, type Harmony, type Voice,
+  accordion, air, bass, bed, boom, brass, broken, cello, felt, flute, frenchHorn, fresh, glass, guitar, harmony, harp, hz, koto, kulintangGong, line, on, oud,
+  piano, reed, shifted, show, sing, skin, solo, strings, synth, taiko, tiw, tremolo, trumpets, upright, violin, warm, wood, type Ctx, type Harmony, type Voice,
 } from './kit';
+import { DUBAI, PARIS, SYDNEY } from './abroad-tracks';
 import type { TrackDef } from './types';
 
 /** D major around the F# above middle C: the chord most of these pieces come home to. */
@@ -10,16 +11,16 @@ const HOME_D = [38, 66, 69, 74];
 
 // ---- shared players --------------------------------------------------------
 
-const KULINTANG = [null, null, null, 12, null, null, 11, null, 13, null, null, 12, null, null, 11, null] as const;
+export const KULINTANG = [null, null, null, 12, null, null, 11, null, 13, null, null, 12, null, null, 11, null] as const;
 
-function fiesta(c: Ctx, gain: number): void {
+export function fiesta(c: Ctx, gain: number): void {
   if (c.i === 0 || c.i === 6 || c.i === 8 || c.i === 11) boom(c.g, c.t, gain);
   if (c.i === 4 || c.i === 12 || c.i === 14 || c.i === 15) skin(c.g, c.t, gain * 0.5);
   if (c.i % 4 === 2 || c.i === 7) wood(c.g, c.t, gain * 0.25);
 }
 
 /** Root, fifth, and a step towards the next chord. */
-function walk(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
+export function walk(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
   const root = on(c, h).chord[0]!;
   const next = c.i < 8 ? on({ ...c, i: 8 }, h).chord[0]! : on({ ...c, bar: c.bar + 1, i: 0 }, h).chord[0]!;
   if (c.i === 0 || c.i === 8) voice(c.g, c.t, root, c.sd * 5, gain);
@@ -28,7 +29,7 @@ function walk(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
 }
 
 /** One long bass note per chord. */
-function root(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
+export function root(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
   const len = fresh(c, h);
   if (len) voice(c.g, c.t, on(c, h).chord[0]!, c.sd * len, gain);
 }
@@ -36,20 +37,20 @@ function root(c: Ctx, h: Harmony, voice: Voice, gain: number): void {
 // ---- Cebu ------------------------------------------------------------------
 
 // "Padayon", D major. Piano alone, rondalla, theme, a sheltered middle, budots, silence, and the theme an octave higher.
-const PADAYON = line(
+export const PADAYON = line(
   `69:4 74:2 76:2 78:6 76:2 | 74:12 -:4 | 69:4 74:2 76:2 81:6 79:2 | 78:3 76:3 74:2 76:8 |
    69:4 74:2 76:2 78:6 76:2 | 74:4 71:2 74:2 79:6 78:2 | 79:3 78:3 76:2 78:4 74:4 | 76:3 74:3 71:2 73:4 76:4 |
    78:6 74:2 73:6 69:2 | 71:6 74:2 78:4 76:4 | 79:6 78:2 76:4 -:4 |
-   81:1 -:1 86:1 88:1 90:2 88:1 -:1 81:1 -:1 86:1 88:1 90:1 88:1 86:2 | 83:1 -:1 86:1 88:1 90:2 88:1 -:1 93:2 90:1 88:1 86:2 83:2 | 83:1 86:1 -:1 88:1 86:2 83:2 85:1 88:1 -:1 90:1 88:2 93:2 |
+   69:1 -:1 74:1 76:1 78:2 76:1 -:1 78:1 76:1 74:2 76:1 74:1 71:2 | 71:1 -:1 74:1 76:1 78:1 -:1 81:2 78:1 81:1 78:1 76:1 74:2 71:1 74:1 | 74:1 71:1 -:1 74:1 76:1 -:1 79:2 76:1 73:1 -:1 76:1 78:1 79:1 81:2 |
    69:4 74:2 76:2 78:8 | 81:4 86:2 88:2 90:6 88:2 | 86:4 83:2 86:2 91:4 88:4 | 79:3 76:3 79:2 81:4 85:4`,
 );
-const PADAYON_CELLO = line(
+export const PADAYON_CELLO = line(
   `-:16 | -:16 | -:8 57:4 59:4 | 55:4 59:4 57:8 |
    54:8 57:4 61:4 | 62:6 59:2 55:4 59:4 | 55:4 59:4 57:4 54:4 | 59:4 55:4 57:4 61:4 |
    59:4 62:4 61:4 57:4 | 55:4 59:4 57:8 | 55:4 59:4 62:4 61:4 | -:16 | -:16 | -:16 | -:16 |
    54:4 57:4 62:4 57:4 | 59:4 62:4 61:4 57:4 | 55:4 59:4 61:4 64:4`,
 );
-const PADAYON_HARMONY = harmony(
+export const PADAYON_HARMONY = harmony(
   `D | Bm | D D/F# | Em7 A | D D/C# | Bm G | Em7 D/F# | G A | Bm F#m | G D/F# | Em7 A7sus4 | D | Bm | G A | D | D D/F# | G A/G | Em7 A | D | D`,
 );
 
@@ -86,11 +87,15 @@ const padayon = (c: Ctx): void => {
     broken(c, h, [0, null, 2, null, 3, null, 1, null], guitar, 0.09);
     if (c.bar === 10) broken(c, h, KULINTANG, kulintangGong, 0.04);
   } else if (c.bar < 14) {
-    sing(c, PADAYON, tiw, 0.055);
-    sing(c, PADAYON, glass, 0.05, -12);
+    // The lead calls, the rondalla answers, then the gongs, and in the last bar they all go up together.
+    if (c.i < 8 || c.bar === 13) sing(c, PADAYON, tiw, c.bar === 13 ? 0.085 : 0.115);
+    if (c.bar === 13 || (c.bar === 11 && c.i >= 8)) sing(c, PADAYON, tremolo, c.bar === 13 ? 0.05 : 0.19);
+    if (c.bar === 12 && c.i >= 8) {
+      sing(c, PADAYON, kulintangGong, 0.1);
+      sing(c, PADAYON, guitar, 0.08, -12);
+    }
     budots(c, h, 0.3);
-    bed(c, h, warm, 0.024);
-    if (c.bar === 13) broken(c, h, KULINTANG, kulintangGong, 0.03);
+    bed(c, h, warm, 0.03);
   } else {
     sing(c, PADAYON, tremolo, 0.085, c.bar === 17 ? 0 : -12);
     sing(c, PADAYON, violin, 0.08);
@@ -590,149 +595,187 @@ const oneSky = show('onesky', {
   },
 });
 
-/** Japan and the harbour as the 45 s reel quotes them. */
-const HANABI = line('76:4 -:8 77:4 | 76:2 -:6 71:8 | -:4 81:4 83:2 -:6 | 77:3 -:1 76:8 -:4');
-const HARBOUR = line('74:6 78:2 81:8 | 79:4 78:2 76:2 74:8 | 76:6 79:2 83:8');
-
-// Best of BBOY KIDLAT: the 45 s reel, six acts that start at these bars.
-const BEST_ACTS = [0, 4, 7, 11, 14, 16] as const;
-const bestAct = (bar: number): number => BEST_ACTS.filter((from) => bar >= from).length - 1;
-const BEST_CHORDS: readonly (readonly (readonly number[])[])[] = [
-  // E for the koto, ending on A so it falls into D.
-  [[40, 59, 64, 69], [45, 57, 64, 71], [41, 60, 65, 69], [45, 57, 61, 64]],
-  [[38, 62, 66, 69], [43, 62, 67, 71], [45, 61, 64, 69]],
-  // Open and unresolved: Dadd9, Gmaj7, Bm7, Asus4.
-  [[38, 62, 64, 69], [43, 59, 62, 66], [47, 62, 66, 69], [45, 62, 64, 69]],
-  [[35, 50, 56, 59]],
-  [[38, 62, 66, 69], [45, 61, 64, 69]],
-  // Home: Padayon brings its own.
-  [HOME_D],
+// Best of BBOY KIDLAT: one line through the whole festival. D for Cebu, A minor for the koto, F for the gold, back to D
+// for Sydney, D as the dominant of Paris's G minor, G for the drones, E flat for the galaxy, G for the phoenix, and home.
+// Every city's tune is its own; Omagari, the phoenix and the Philippine scenes are the motif.
+const BEST = [
+  ...line(`69:4 74:2 76:2 78:6 76:2 | 74:6 71:2 76:8 | 76:4 81:2 83:2 84:6 83:2 | 81:4 77:4 76:8 | 77:12 79:4 | 82:8 79:8`),
+  ...SYDNEY.slice(0, 2), ...shifted([DUBAI[1]!], 12), ...shifted([PARIS[0]!], -2), ...shifted(LIGHTS.slice(6, 9), 3),
+  ...line(`67:4 72:4 74:4 77:4 | 79:4 82:4 81:8 | 74:4 79:2 81:2 83:6 81:2 | 79:4 81:2 83:2 86:6 88:2 | -:8 81:8`),
+  PADAYON[4]!, PADAYON[5]!, PADAYON[7]!, PADAYON[15]!,
+  ...line('83:3 86:3 88:2 91:4 -:4'),
 ];
-
-/** The invitation: slow bells as [step, note], rising to a question and leaving room for the player. */
-const INVITE: readonly (readonly (readonly [number, number])[])[] = [
-  [[0, 81], [10, 83]],
-  [[0, 78], [8, 81]],
-  [[0, 81], [6, 83], [10, 86]],
-  [[0, 83], [6, 86], [10, 88]],
+const BEST_CELLO = [
+  ...line(`-:16 | 59:8 57:8 | -:16 | -:16 | 53:8 57:8 | 58:8 60:8 | -:16 | -:16 | -:16 | 58:8 55:8 | -:16 | -:16 | -:16 |
+   55:8 58:8 | 58:8 60:8 | 59:4 62:4 59:4 55:4 | 55:4 59:4 57:8 | -:16`),
+  PADAYON_CELLO[4]!, PADAYON_CELLO[5]!, PADAYON_CELLO[7]!, PADAYON_CELLO[15]!,
+  ...line('55:4 59:4 57:4 -:4'),
 ];
+const BEST_HARMONY = harmony(
+  `D | G A | Am | Dm7 C | F | Bb C | D | G Gm | D5 D | Gm Gm/F | C/E | D/F# | G | Cm Bb/D | Eb F/Eb | G G/B | Em7 G/A | A |
+   D D/C# | Bm G | G A | D D/F# | G A7`,
+);
 
-/** One city per beat: its voice, a three-note gesture and a level. */
-const CITIES: readonly (readonly [Voice, readonly number[], number])[] = [
-  [koto, [74, 78, 81], 0.14], [brass, [74, 75, 78], 0.09], [synth, [86, 81, 90], 0.05], [reed, [83, 81, 78], 0.13],
-  [harp, [78, 81, 86], 0.13], [chime, [90, 86, 93], 0.07], [horn, [74, 81, 83], 0.13], [tremolo, [81, 85, 88], 0.1],
-];
-
-const bestActs: readonly ((c: Ctx) => void)[] = [
-  // Japan: koto, wood and a lot of space.
-  (c) => {
-    sing(c, HANABI, koto, [0.5, 0.36, 0.3, 0.2][c.bar]!);
-    if ((c.bar === 0 && c.i === 8) || (c.bar > 0 && (c.i === 0 || c.i === 10))) wood(c.g, c.t, c.bar === 0 ? 0.22 : 0.1, c.i ? 900 : 1300);
-    if (c.bar > 0 && c.i === 0) bass(c.g, c.t, c.chord[0]!, c.sd * 14, 0.1, 'sine');
-    if (c.bar === 2 && c.i % 4 === 2) koto(c.g, c.t, upper(c)[c.i >> 2 & 1]! + 12, c.sd * 4, 0.07);
-    if (c.bar === 3) {
-      if (c.i === 0) pad(c.g, c.t, upper(c), c.sd * 17, 0.028);
-      if (c.i >= 12) koto(c.g, c.t, [69, 73, 76, 81][c.i - 12]!, c.sd * 3, 0.07);
-    }
-  },
-  // The great harbour: strings, a horn and drive.
-  (c) => {
-    if (c.i % 2 === 0) strings(c.g, c.t, upper(c)[[0, 2, 1, 2][(c.i >> 1) % 4]!]!, c.sd * 1.6, 0.055);
-    if (c.i % 4 === 0) bass(c.g, c.t, c.chord[0]!, c.sd * 3, 0.14);
-    sing({ ...c, bar: c.bar - 4 }, HARBOUR, horn, 0.1);
-    if (c.i % 8 === 4) skin(c.g, c.t, 0.14);
+/** What the scenes sound like, by the bar each one starts on. */
+const BEST_ACTS: readonly (readonly [number, (c: Ctx, h: Harmony) => void])[] = [
+  // Cebu: the first thing anyone hears is the motif.
+  [0, (c, h) => {
+    sing(c, BEST, tremolo, 0.3);
+    sing(c, BEST, piano, 0.15);
+    sing(c, BEST, glass, 0.05, 12);
+    broken(c, h, [0, null, 2, null, 3, null, 2, null], guitar, 0.16);
+    broken(c, h, KULINTANG, kulintangGong, 0.05);
+    if (c.i % 8 === 0) boom(c.g, c.t, 0.25);
+    if (c.i % 8 === 6) skin(c.g, c.t, 0.06);
+  }],
+  // Omagari: koto, wood, and petals that open where it rests.
+  [2, (c, h) => {
+    sing(c, BEST, koto, 0.34);
+    if (c.i === 0) c.g.bell(c.t, hz(on(c, h).chord[1]!), 2.4, 0.09);
+    if (c.i === 0 || c.i === 10) wood(c.g, c.t, 0.12, c.i ? 900 : 1300);
+    if (c.i === 9 || c.i === 14) for (let k = 0; k < 4; k++) harp(c.g, c.t + (k * c.sd) / 2, IN_SCALE[3 + k + (c.bar % 2)]!, c.sd * 5, 0.06 - k * 0.008);
+    bed(c, h, warm, 0.035);
+    root(c, h, felt, 0.13);
+    if (c.bar === 3 && c.i >= 8 && c.i % 4 === 0) taiko(c.g, c.t, 0.14 + (c.i - 8) * 0.015);
+  }],
+  // Golden Heaven: two long phrases, and gold falling through the chord.
+  [4, (c, h) => {
+    sing(c, BEST, violin, 0.1);
+    sing(c, BEST, piano, 0.18);
+    bed(c, h, warm, 0.055);
+    root(c, h, upright, 0.17);
+    broken(c, h, [13, null, 12, null, 11, null, 3, null], glass, 0.055, 6);
+  }],
+  // Sydney: strings under way, a horn over the water.
+  [6, (c, h) => {
+    sing(c, BEST, trumpets, 0.1);
+    sing(c, BEST, frenchHorn, 0.115);
+    broken(c, h, [1, null, 3, null, 2, null, 3, null], strings, 0.045, 2);
+    walk(c, h, upright, 0.15);
     if (c.i === 6 || c.i === 8 || c.i === 14) boom(c.g, c.t, 0.22);
-    if (c.bar === 6) {
-      sing({ ...c, bar: 2 }, HARBOUR, harp, 0.045, 12);
-      // Held over the barline, into the hush.
-      if (c.i === 8) pad(c.g, c.t, upper(c), c.sd * 16, 0.035);
+    if (c.i % 8 === 4) skin(c.g, c.t, 0.12);
+  }],
+  // Dubai: a reed and an oud on the half step above A, over a hand drum.
+  [8, (c, h) => {
+    sing(c, BEST, reed, 0.2);
+    sing(c, BEST, oud, 0.15, -12);
+    if (c.i % 8 === 0 || c.i === 6) root({ ...c, i: 0 }, h, (g, t, n, _d, gain) => upright(g, t, n, c.sd * 3, gain), 0.15);
+    if (c.i === 0 || c.i === 6 || c.i === 8) boom(c.g, c.t, 0.24, 100, 0.3);
+    if ([2, 3, 5, 10, 12, 13, 15].includes(c.i)) skin(c.g, c.t, c.i === 12 ? 0.12 : 0.06, 3000, 0.05);
+    if (c.i % 8 === 4) for (const n of on(c, h).chord.slice(1)) harp(c.g, c.t, n, c.sd * 3, 0.06);
+  }],
+  // Paris: accordion, harp in threes, a cello.
+  [9, (c, h) => {
+    sing(c, BEST, accordion, 0.12);
+    sing(c, BEST, violin, 0.04, 12);
+    if (c.i % 4 === 0) for (let k = 0; k < 3; k++) harp(c.g, c.t + (k * c.sd * 4) / 3, on(c, h).chord[1 + ((k + (c.i >> 2)) % 3)]!, c.sd * 3, 0.075);
+    root(c, h, upright, 0.16);
+  }],
+  // The whale swims in on the note Paris ended with.
+  [10, (c, h) => {
+    sing(c, BEST, cello, 0.17);
+    sing(c, BEST, frenchHorn, 0.11);
+    broken(c, h, [null, null, 13, null, null, 12, null, 11], glass, 0.075, 5);
+    bed(c, h, warm, 0.03, 2);
+    root(c, h, felt, 0.13);
+  }],
+  // The jeepney.
+  [12, (c, h) => {
+    sing(c, BEST, synth, 0.09);
+    sing(c, BEST, trumpets, 0.06);
+    if (c.i % 4 === 2) for (const n of on(c, h).chord.slice(1)) guitar(c.g, c.t, n, c.sd, 0.07);
+    walk(c, h, upright, 0.17);
+    if (c.i % 8 === 0 || c.i === 11) boom(c.g, c.t, 0.24);
+    if (c.i % 8 === 4) skin(c.g, c.t, 0.14);
+    if (c.i % 4 === 3) wood(c.g, c.t, 0.07, 1400);
+  }],
+  // The portal: the harp doubles its pace as the bass climbs.
+  [13, (c, h) => {
+    sing(c, BEST, glass, 0.17);
+    sing(c, BEST, frenchHorn, 0.08, -12);
+    bed(c, h, warm, 0.05);
+    root(c, h, upright, 0.16);
+    if (c.i >= 8 || c.i % 2 === 0) harp(c.g, c.t, on(c, h).chord[1 + (c.i % 3)]! + 12, c.sd * 2, 0.045 + c.i * 0.002);
+  }],
+  // The galaxy: everything wide, nothing on the beat but the first.
+  [14, (c, h) => {
+    sing(c, BEST, violin, 0.095);
+    sing(c, BEST, frenchHorn, 0.09, -12);
+    bed(c, h, warm, 0.045);
+    root(c, h, upright, 0.17);
+    broken(c, h, [1, 2, 3, 11, 12, 11, 3, 2], harp, 0.04, 3);
+    if (c.i % 8 === 4) glass(c.g, c.t, on(c, h).chord[3]! + 12, c.sd * 6, 0.06);
+  }],
+  // The phoenix: the motif in G, higher every bar.
+  [15, (c, h) => {
+    sing(c, BEST, trumpets, 0.115);
+    sing(c, BEST, violin, 0.105);
+    if (c.bar === 15) sing(c, BEST, violin, 0.035, 12);
+    bed(c, h, warm, 0.035);
+    walk(c, h, upright, 0.15);
+    broken(c, h, [11, 3, 2, 1], harp, 0.045, 2);
+    if (c.i === 6 || c.i === 8 || c.i === 14) taiko(c.g, c.t, 0.22);
+  }],
+  // Held breath: one small light on A, the note Padayon starts from.
+  [17, (c) => sing(c, BEST, glass, solo(c, 0.05))],
+  // Parols, sun and three stars, flag: home, one more layer each bar.
+  [18, (c, h) => {
+    const k = c.bar - 18;
+    // Nothing on the last beat before midnight.
+    if (k === 4 && c.i >= 12) return;
+    sing(c, BEST, tremolo, k < 3 ? 0.13 : 0.1, k < 3 ? 0 : -12);
+    if (k < 2) sing(c, BEST, guitar, 0.11);
+    if (k > 0) sing(c, BEST, violin, 0.05 + k * 0.016);
+    if (k > 2) sing(c, BEST, trumpets, 0.1, -12);
+    if (k < 4 || c.i < 8) bed(c, h, warm, 0.034, k ? 2 : 3);
+    else if (c.i === 8) for (const n of on(c, h).chord.slice(1, 3)) warm(c.g, c.t, n, c.sd * 4, 0.03);
+    walk(c, h, upright, 0.15);
+    broken(c, h, KULINTANG, kulintangGong, 0.036);
+    fiesta(c, 0.18 + k * 0.02);
+    if (k === 4) {
+      if (c.i === 1) c.g.noise({ t: c.t, dur: c.sd * 11, gain: 0.08, attack: c.sd * 10.5, filter: { type: 'bandpass', freq: 400, to: 6000, q: 2 } });
+      if (c.i >= 9) skin(c.g, c.t, 0.04 + (c.i - 7) * 0.025);
     }
-  },
-  // Living Sky.
-  (c) => {
-    const k = c.bar - 7;
-    if (c.i === 0) {
-      pad(c.g, c.t, upper(c), c.sd * 19, 0.055);
-      bass(c.g, c.t, c.chord[0]!, c.sd * 16, 0.1, 'sine');
-    }
-    for (const [step, n] of INVITE[k]!) if (step === c.i) c.g.bell(c.t, hz(n), c.sd * 9, 0.13);
-  },
-  // Midnight Singularity: a clock that doubles its pace each bar over a bass climbing by semitones into D.
-  (c) => {
-    const k = c.bar - 11;
-    const every = [4, 2, 1][k]!;
-    if (c.i % every === 0) wood(c.g, c.t, c.i % 4 ? 0.07 : 0.14, c.i % (every * 2) ? 1500 : 2000);
-    if (c.i % 2 === 0) bass(c.g, c.t, 38 + k * 4 + (c.i >> 2), c.sd * 1.7, 0.09 + k * 0.025, 'sawtooth');
-    if (c.i === 0 && k > 0) pad(c.g, c.t, [50 + k, 56 + k], c.sd * 16, 0.02 + k * 0.012, 'sawtooth');
-    if (k === 2 && c.i === 1) c.g.noise({ t: c.t, dur: c.sd * 15, gain: 0.07, attack: c.sd * 14, filter: { type: 'bandpass', freq: 300, to: 3000, q: 3 } });
-  },
-  // The sky tears through many cities: a new colour every beat.
-  (c) => {
-    const [voice, notes, gain] = CITIES[(c.bar - 14) * 4 + (c.i >> 2)]!;
-    const note = [0, undefined, 1, 2][c.i % 4];
-    if (note !== undefined) voice(c.g, c.t, notes[note]!, c.sd * 2, gain);
-    if (c.i % 4 === 0) {
-      boom(c.g, c.t, 0.3, 110, 0.18);
-      bass(c.g, c.t, c.chord[0]! + (c.i % 8 ? 7 : 0), c.sd * 3, 0.13);
-    }
-    if (c.bar === 15) {
-      if (c.i % 4 === 2) air(c.g, c.t, 0.07);
-      if (c.i >= 10) skin(c.g, c.t, 0.04 + (c.i - 9) * 0.025, 1800);
-      if (c.i === 1) c.g.noise({ t: c.t, dur: c.sd * 15, gain: 0.08, attack: c.sd * 14, filter: { type: 'bandpass', freq: 500, to: 6000, q: 2 } });
-    }
-  },
-  // Home to Cebu: the last climb of Padayon, one more layer each bar.
-  (c) => {
-    const k = c.bar - 16;
-    const x = { ...c, bar: 15 + k };
-    sing(x, PADAYON, tremolo, 0.09, k === 2 ? 0 : -12);
-    sing(x, PADAYON, violin, 0.05 + k * 0.012);
-    if (k >= 1) sing(x, PADAYON_CELLO, cello, 0.08);
-    bed(x, PADAYON_HARMONY, warm, 0.026);
-    walk(x, PADAYON_HARMONY, upright, 0.14);
-    broken(x, PADAYON_HARMONY, KULINTANG, kulintangGong, 0.034);
-    fiesta(c, [0.18, 0.21, 0.24][k]!);
-  },
+  }],
 ];
-
-function bestBar(c: Ctx): void {
-  const act = bestAct(c.bar);
-  const chords = BEST_CHORDS[act]!;
-  bestActs[act]!({ ...c, chord: chords[(c.bar - BEST_ACTS[act]!) % chords.length]! });
-}
+const bestBar = (c: Ctx): void => {
+  BEST_ACTS.filter(([from]) => c.bar >= from).at(-1)![1](c, BEST_HARMONY);
+  if (c.bar !== 22 || c.i < 12) sing(c, BEST_CELLO, cello, 0.09);
+};
+const BEST_CODA = line('69:4 74:2 76:2 78:6 76:2 | 74:16');
+const BEST_CODA_HARMONY = harmony('D/F# G6 | D');
 
 const bestReel = show('best', {
-  // The runner's grand hit and ring-out use the first of these: D.
   chords: [HOME_D],
-  theme: PADAYON,
+  theme: BEST,
   voice: strings,
+  still: (bar) => bar === 17 || bar === 22,
   hit(c) {
-    const act = bestAct(c.bar);
-    if (act === 0) {
-      c.g.bell(c.t, hz(57), 2.4, 0.16);
-      taiko(c.g, c.t, 0.35);
-    } else if (act === 3) {
-      // A low gong under the clock.
-      c.g.bell(c.t, hz(38 + (c.bar - 11) * 4), 2, 0.16);
-      boom(c.g, c.t, 0.4, 80, 0.6);
-    } else {
-      boom(c.g, c.t, 0.45, 100, 0.45);
-      air(c.g, c.t, 0.1, 1.2, 4500);
-      if (act === 5 && c.bar === 16) c.g.bell(c.t, hz(74), 1.8, 0.08);
-    }
+    if (c.bar === 3 || c.bar === 9) return;
+    boom(c.g, c.t, c.e >= 0.8 ? 0.34 : 0.24, 100, 0.45);
+    if (c.e >= 0.8) air(c.g, c.t, 0.08, 1.3, 4500);
   },
   hush: bestBar,
   play: bestBar,
+  // The motif once more, this time with the step home.
+  coda(c) {
+    const x = { ...c, bar: c.bar - 1 };
+    sing(x, BEST_CODA, piano, 0.13);
+    sing(x, BEST_CODA, glass, 0.045, 12);
+    bed(x, BEST_CODA_HARMONY, warm, 0.026);
+    root(x, BEST_CODA_HARMONY, felt, 0.09);
+    if (x.bar === 1 && c.i === 8) glass(c.g, c.t, 81, c.sd * 8, 0.022);
+  },
 });
 
 /** Levels are measured trims: every track lands at about the same loudness. */
 export const HOME_TRACKS = {
   nagaoka: { ...nagaoka, level: 1.48 },
   hanabi: { ...hanabi, level: 1.66 },
-  cebu: { ...cebu, level: 1.46 },
+  cebu: { ...cebu, level: 1.43 },
   golden: { ...golden, level: 1.63 },
   drones: { ...drones, level: 1.5 },
   universe: { ...universe, level: 1.57 },
   onesky: { ...oneSky, level: 1.8 },
-  best: { ...bestReel, level: 1.5 },
+  best: { ...bestReel, level: 1.14 },
 } satisfies Record<string, TrackDef>;

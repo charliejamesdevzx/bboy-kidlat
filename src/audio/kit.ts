@@ -26,6 +26,9 @@ export function line(source: string): Theme {
   });
 }
 
+/** The same tune starting on another note. */
+export const shifted = (theme: Theme, by: number): Theme => theme.map((bar) => new Map([...bar].map(([at, [n, len]]) => [at, [n + by, len] as const])));
+
 // ---- harmony ---------------------------------------------------------------
 
 const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -131,7 +134,7 @@ function hush(c: Ctx, s: Show): void {
   if (note) s.voice(c.g, c.t, note[0], c.sd * 8, 0.05);
 }
 
-function scaled(g: Group, k: number): Kit {
+export function scaled(g: Group, k: number): Kit {
   return {
     tone: (o) => g.tone({ ...o, gain: o.gain * k }),
     noise: (o) => g.noise({ ...o, gain: o.gain * k }),

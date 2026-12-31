@@ -20,7 +20,7 @@ Both implement the `World` interface in `engine/world.ts`, so fireworks do not c
 | `src/world` | World Fireworks Festival: scores, choreography engine, skylines, performances, picker and passport |
 | `src/scene` | Sky, city, bridge, water and foreground props |
 | `src/audio` | Web Audio synthesis: booms, signature sounds, music |
-| `src/modes` | Director, Grand Finale, Living Sky, Sky Orchestra, wishes, achievements |
+| `src/modes` | Director, Grand Finale, Living Sky, Sky Orchestra, soundtrack queue, wishes, achievements |
 | `src/ui` | App controller, panels, sachet tray, greeting card, DOM helpers, CSS |
 | `src/share` | Share-link encoding and validation |
 | `src/storage` | Save data |
@@ -41,7 +41,7 @@ All timing goes through the scheduler rather than `setTimeout`, so pause and slo
 - `score.ts` fixes each performance's tempo, length and energy per bar. The music (`audio/world-tracks.ts`) and the choreography both read it, which is what keeps them in step.
 - `show.ts` is the choreography engine. Scripts in `shows/` place cues in bars and in normalised coordinates, so one script fits phones and wide screens. Random numbers are seeded, so a show is the same every time.
 - `venue.ts` draws the skyline from paths in `skylines.ts`. Over Cebu, the landmark appears as a drawing in light instead.
-- `run.ts` performs one show and gives its length. `App.travel` strings them into a tour.
+- `run.ts` performs one show and gives its length. `App.travel` strings them into a tour, and `audio/interludes.ts` writes the music between two stops from the key of one and the colour of the next.
 
 ### One clock
 

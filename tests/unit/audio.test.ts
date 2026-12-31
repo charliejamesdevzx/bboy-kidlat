@@ -284,3 +284,31 @@ describe('AudioEngine', () => {
     expect((FINALE_BARS * 4 * 60) / FINALE_BPM).toBe(45);
   });
 });
+
+describe('the visualiser tap', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is made on first use, released on close, and tracks can be asked after', async () => {
+    const tap = { fftSize: 0, smoothingTimeConstant: 0, frequencyBinCount: 256, getByteFrequencyData: vi.fn() };
+    const create = vi.fn(() => tap);
+    class Tapped extends FakeContext {
+      createAnalyser = create;
+    }
+    vi.stubGlobal('AudioContext', Tapped);
+    const engine = new AudioEngine();
+    expect(engine.spectrum()).toBeNull();
+    await engine.unlock();
+    expect(create).not.toHaveBeenCalled();
+    expect(engine.spectrum()).toHaveLength(256);
+    engine.spectrum();
+    expect(create).toHaveBeenCalledTimes(1);
+    engine.closeSpectrum();
+    engine.closeSpectrum();
+    engine.spectrum();
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(engine.hasTrack('festive')).toBe(true);
+    expect(engine.hasTrack('toString')).toBe(false);
+    engine.dispose();
+    expect(engine.spectrum()).toBeNull();
+  });
+});

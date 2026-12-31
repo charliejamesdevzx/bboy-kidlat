@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0 - 2026-12-31: Encore
+
+- Original Soundtrack: an album inside the app with all 20 compositions, six variations on the Padayon theme and a parol that moves with the sound. Repeat, shuffle, seek; works offline.
+- World Tour plays as one concert. A short interlude carries the music from each city to the next, and the theme becomes complete on the way into Cebu.
+- BEST OF BBOY KIDLAT re-cut to 56 seconds: Cebu, Japan, three harbours, the drones, a phoenix out of a galaxy, and home for midnight. Your turn with the sky now lives in Living Sky.
+- Cebu's Budots section is lower and answers itself; Hong Kong, Sydney, Paris, Dubai and Rio build into their last hit.
+
 ## 4.0.0 - 2026-12-31: Symphony Beyond the Sky
 
 - One clock: during a performance the picture follows the position of the music itself, so the two cannot drift apart.

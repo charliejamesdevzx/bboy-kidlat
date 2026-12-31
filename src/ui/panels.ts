@@ -39,6 +39,7 @@ function menu(app: App): Child[] {
     item('best', 'bestSub', () => void app.travel(['best'])),
     item('living', 'livingSub', () => app.living()),
     item('orchestra', 'orchestraSub', () => { app.open(null); app.orchestra(); }),
+    item('album', 'albumSub', () => { app.open(null); void app.album(); }),
     item('tour', 'tourSub', () => app.open('mundo')),
     h('h3', {}, t('shows')),
     item('drones', 'dronesSub', () => void app.travel(['drones'])),

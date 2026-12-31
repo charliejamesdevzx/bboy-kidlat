@@ -59,14 +59,10 @@ test('two fireworks that belong together find each other in free play', async ({
   await expect(page.locator('.caption')).toContainText('Ibong Kidlat', { timeout: 20_000 });
 });
 
-test('BEST OF BBOY KIDLAT: from the title screen, hands over the sky, can be skipped and replayed', async ({ page }) => {
+test('BEST OF BBOY KIDLAT: from the title screen, opens on Cebu, can be skipped and replayed', async ({ page }) => {
   await boot(page); await page.locator('#go-best').click();
   await page.waitForFunction(() => window.kidlat.mode === 'finale' && !!document.querySelector('#home'), null, { timeout: 20_000 });
-  // Straight to the player's turn. The show cancels late work itself when it is skipped.
-  await page.evaluate(() => { window.kidlat.director.onInvite(true); });
-  expect(await page.evaluate(() => !!window.kidlat.sky)).toBe(true); await spy(page);
-  await stroke(page, Array.from({ length: 12 }, (_, i) => [0.2 + i * 0.05, 0.3 + Math.sin(i * 0.6) * 0.08])); expect(await acts(page)).toEqual(['bend']);
-  await page.evaluate(() => { window.kidlat.director.onInvite(false); }); expect(await page.evaluate(() => window.kidlat.sky)).toBeNull();
+  await expect(page.locator('.caption')).toContainText('BBOY KIDLAT 2027', { timeout: 20_000 });
   await page.locator('#home').click(); await page.waitForFunction(() => window.kidlat.mode === 'play'); expect(await mode(page)).toBe('play');
   await page.locator('#best').click(); await page.waitForFunction(() => window.kidlat.mode === 'finale' && !!document.querySelector('#home'));
 });

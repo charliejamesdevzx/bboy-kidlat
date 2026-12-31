@@ -21,7 +21,7 @@ Press **SINDIHAN NA!**, then:
 | Hold | Sunod-sunod na putok |
 | Pick a sachet in the tray | Choose a firework and launch it. "Bahala na" picks for you |
 | Auto / Slow-mo | Hands-free show / savour it |
-| Best of · 0:45 | Nagmamadali? The whole thing in 45 seconds |
+| Best of · 0:56 | Nagmamadali? The whole thing in 56 seconds |
 | Living Sky | Play with fireworks that are already open |
 
 ### Keyboard
@@ -145,12 +145,13 @@ And **six are lihim**. We are not telling. The moon knows one, and so does your 
 
 ## Modes
 
-- **BEST OF BBOY KIDLAT**: 45 seconds, six scenes. In the middle, the sky is yours for a few seconds.
+- **BEST OF BBOY KIDLAT**: 56 seconds: Cebu, Japan, three harbours, the drones, a phoenix out of a galaxy, and home for midnight.
 - **Living Sky**: see above.
 - **Grand Finale**: 45 seconds, sound on.
 - **World Tour**: 16 destinations. *Express* is the signature shells in about a minute, *Festival* is five cities in about three, *Kumpleto* is all sixteen plus One Sky in under eleven. Travel to each skyline, or watch everything over Cebu. Pause, skip ahead or go home at any time.
 - **One Sky, One World**: the ultimate finale. Twelve acts, 98 seconds, and it ends at home.
 - **Drone Symphony**, **Golden Heaven** and **Universe Breaker**: three shows that belong to no city.
+- **Original Soundtrack**: 20 compositions and six variations on Cebu's theme, played live by code, with a parol that moves with the sound.
 - **Sky Orchestra**: every firework is an instrument. Tap the sky and it stays in time and in key.
 - **A Thousand Wishes**: write a wish and it goes up as a lantern. It stays on your device and is not saved; the other lanterns are drawn by the game.
 - **Pasaporte**: watch a performance to the end and it gets stamped. Nothing is locked behind it.

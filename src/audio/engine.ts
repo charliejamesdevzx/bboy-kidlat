@@ -119,6 +119,7 @@ export class AudioEngine {
   private wantAmbience = false;
   private wantTrack: MusicTrack | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private tap: { node: AnalyserNode; data: Uint8Array<ArrayBuffer> } | null = null;
 
   get unlocked(): boolean {
     return this.ready && !this.disposed;
@@ -342,6 +343,31 @@ export class AudioEngine {
 
   addTracks(more: Partial<Record<MusicTrack, TrackDef>>): void { Object.assign(TRACKS, more); }
 
+  hasTrack(id: string): boolean { return Object.prototype.hasOwnProperty.call(TRACKS, id); }
+
+  /** Loudness per frequency bin (0..255) of the whole mix, for a visualiser. The tap is made on first use. */
+  spectrum(): Uint8Array | null {
+    return safe(() => {
+      const g = this.graph;
+      if (!g || typeof g.ctx.createAnalyser !== 'function') return null;
+      if (!this.tap) {
+        const node = g.ctx.createAnalyser();
+        node.fftSize = 512;
+        node.smoothingTimeConstant = 0.78;
+        g.chain.master.connect(node);
+        this.tap = { node, data: new Uint8Array(node.frequencyBinCount) };
+      }
+      this.tap.node.getByteFrequencyData(this.tap.data);
+      return this.tap.data;
+    }, null);
+  }
+
+  closeSpectrum(): void {
+    const tap = this.tap;
+    this.tap = null;
+    if (tap) safe(() => this.graph?.chain.master.disconnect(tap.node), undefined);
+  }
+
   stopMusic(fade = 0.8): void {
     safe(() => {
       this.wantTrack = null;
@@ -379,6 +405,7 @@ export class AudioEngine {
     safe(() => {
       if (this.disposed) return;
       this.disposed = true;
+      this.closeSpectrum();
       this.stopTimer();
       this.unlisten?.();
       for (const id of this.fading) clearTimeout(id);

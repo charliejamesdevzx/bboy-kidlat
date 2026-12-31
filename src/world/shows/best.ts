@@ -1,9 +1,8 @@
 import type { RGB, Vec3 } from '../../engine/particle';
-import { flyDragon } from '../../fireworks/creatures';
-import { FESTIVAL_EFFECTS } from '../../fireworks/festival';
+import { flyPhoenix } from '../../fireworks/creatures';
 import { v3 } from '../../fireworks/fx';
-import { C, hue, mix, scale } from '../../fireworks/palette';
-import { HANGING } from '../../fireworks/reactions';
+import { C, mix, scale } from '../../fireworks/palette';
+import { DroneSwarm } from '../../scene/swarm';
 import { ANCHORS, SKYLINES } from '../skylines';
 import { star, weep, type Show } from '../show';
 import { ASUL, BERDE, GINTO, PULA, flagWings, parolShell, sun, threeStars } from './home';
@@ -16,76 +15,100 @@ function rings(s: Show, bar: number, nx: number, ny: number, r: number, cols: re
 }
 
 /**
- * BEST OF BBOY KIDLAT: the whole thing in 45 seconds. Six scenes, each with one idea and a hush
- * before it; the third belongs to whoever is watching.
+ * BEST OF BBOY KIDLAT: 56 seconds, from the Cebu waterfront round the world, through the sky and home.
+ * Every scene has one idea. It opens on its strongest picture, because the first five seconds decide.
  */
 export function best(s: Show): void {
   const { fx, k, world } = s; const narrow = s.W < 40;
-
-  // 1. A river in Japan. One flower, alone; then two; then the gold comes down.
-  s.at(0, () => world.setParty(0.2)); s.glow(0, { neon: 0.25, windows: 0.4, speed: 0.4 });
-  s.cam(0, { y: 5, z: 68, ly: 25 }, 3);
-  s.say(0.25, 'Japan. Shhh… isa muna.');
-  const big = Math.min(27, (s.W * 0.86) / k);
-  rings(s, 0.75, 0, 0.72, big, [[C.kin, C.gold], [C.rose, C.red], [C.ice, C.blue], [C.gold, C.green]], 3.4);
-  for (const x of [-1, 1]) rings(s, 2, x * 0.56, 0.62, Math.min(17, big * 0.72), [[C.violet, C.ice], [C.gold, C.rose]], 2.4);
-  s.cam(2.4, { y: 7, z: 80, ly: 25 }, 1.4);
-  for (const [x, y, d] of [[0, 0.86, 0], [-0.46, 0.76, 0.16], [0.46, 0.76, 0.16], [-0.88, 0.62, 0.32], [0.88, 0.62, 0.32]] as const) s.bloom(2.9 + d, x, y, [{ r: x ? 22 : 28, n: x ? 110 : 160, a: C.kin, look: 'weep', o: { life: 3.6, trail: 2.1 } }], { size: x ? 0.8 : 1.3 });
-
-  // 2. The great harbour: the bridge burns, pours, and something swims through it.
-  s.travel(4, SKYLINES.sydney); s.at(4, () => world.setParty(0.6));
-  s.glow(4, { a: C.gold, b: C.turq, neon: 1, windows: 0.8, speed: 1.6 });
-  s.cam(3.9, { x: -7, y: 5, z: 76, ly: 23 }, 0.6); s.cam(4.5, { x: 7, y: 7, z: 84, ly: 24 }, 2.4);
-  s.say(4.15, 'Sydney. Bukas ang gripo ng tulay.');
-  const arch = Object.entries(ANCHORS.sydney).filter(([n]) => /^arch\d/.test(n)).map(([, a]) => a).sort((a, b) => a[0] - b[0]);
-  arch.forEach((a, i) => { for (const b of [4.15 + Math.abs(i - (arch.length - 1) / 2) * 0.07, 5.5 + i * 0.05]) s.at(b, () => s.fan(s.spot(a), { n: 5, spread: 0.85, lean: a[0] * 0.024, power: 26, col: b < 5 ? C.gold : C.turq, col2: C.ice, life: 1.7, quiet: i % 3 > 0 })); });
-  s.curtain(4.6, 1.9, -30 * k, 30 * k, () => 8.7 * k, C.gold, 9);
-  for (const [b, x] of [[4.75, -0.8], [5, 0.8], [5.25, -0.62], [5.5, 0.62]] as const) s.bloom(b, x, 0.7 + (b % 0.5) * 0.3, [{ r: 17, n: 120, a: WARM, b: C.blue, o: { m: x < 0 ? C.turq : C.gold } }], { size: 0.8 });
-  s.at(5, () => { const secs = 1.75 * s.bar; const size = 14 * Math.max(0.62, k); flyDragon(fx, secs, (t) => { const u = t / secs; return v3(-s.W * 1.3 + u * s.W * 2.8, s.y(0.5) + Math.sin(t * 2.1) * 6 * k, -30 + Math.cos(t * 1.4) * 5); }, { size, length: 1.3, scales: [C.gold, C.red], spine: C.amber, belly: C.gold }); });
-  s.row(6, narrow ? 5 : 8, { n: 5, spread: 0.7, col: C.gold, col2: C.red, power: 38, leanOut: 0.2 });
-
-  // 3. Hush. Flowers that hang and wait; the sky is yours. Left alone, a slow wind plays with them instead.
-  s.travel(7, null); s.at(7, () => { world.setParty(0.1); s.d.onInvite(true); });
-  s.cam(6.9, { y: 6, z: 72, ly: 24 }, 1);
-  s.say(7.05, 'Ikaw naman! Igalaw ang langit.');
-  ([[7.35, -0.42, 0], [8.05, 0.42, 1], [8.95, 0, 2]] as const).forEach(([b, x, q]) => {
-    const h = HANGING[q]!;
-    s.shell(b, x, 0.68, h.col, (p) => { fx.boom(p, q ? 'peony' : 'willow', 0.8, h.col, 0.4); h.open(fx, p); s.d.onOpen(p, h.r, h.col); });
-  });
-  s.motion(8.3, 1, (u) => { if (u < 0.02 && !world.field.count) { world.field.bend({ x: s.x(-0.4), y: s.y(0.68), r: 24 * k, wx: 13, wy: 7 }, 1.6); world.field.bend({ x: s.x(0.42), y: s.y(0.68), r: 24 * k, wx: -10, wy: 9 }, 1.6); } });
-  s.at(9.5, () => { if (!world.field.count) world.field.bend({ x: 0, y: s.y(0.68), r: 30 * k, spin: 1.5, grow: 0.3 }, 1.4, -1, 1.4); });
-  s.at(10.45, () => s.d.onInvite(false));
-
-  // 4. Midnight falls in.
-  s.at(10.5, () => { world.setParty(0.2); FESTIVAL_EFFECTS.singularity!(fx, s.p(0, 0.62)); });
-  s.glow(10.5, { neon: 0.4 });
-  s.cam(10.6, { y: 5, z: 64, ly: 25 }, 2); s.cam(12.2, { y: 6, z: 78, ly: 26 }, 1);
-  s.at(13.3, () => world.setParty(0.7));
-
-  // 5. Out the other side: city after city, each with one shout of its own colour.
-  const leap = (bar: number, art: Parameters<Show['travel']>[1], a: RGB, b: RGB, open: () => void): void => { s.travel(bar, art); s.glow(bar, { a, b, neon: 1, windows: 0.8, speed: 2.6 }); s.at(bar + 0.03, () => { fx.shockwave(v3(0, s.y(0.45)), 60, a, 0.35); open(); }); };
-  s.cam(14, { y: 6, z: 82, ly: 26 }, 0.5); s.cam(14.6, { y: 6, z: 70, ly: 25 }, 1.6);
-  leap(14.25, SKYLINES.paris, C.champagne, C.rose, () => { const p = s.spot(ANCHORS.paris.top!); fx.boom(p, 'heavy', 1, C.gold, 0.3); fx.burst(p, 'chrysanthemum', 19, 150, star(C.gold, C.rose, { life: 1.7 })); for (const x of [-0.6, 0.6]) fx.shape(s.p(x, 0.6), 'heart', 11, 120, { life: 1.6, size: 0.5, a: C.rose, b: C.red, drag: 5, hold: 1 }); });
-  leap(15, SKYLINES.taipei, C.turq, C.violet, () => { const tower = Object.values(ANCHORS.taipei).filter(([x, y]) => Math.abs(x) < 9 && y > 5); for (const a of tower) for (const side of [-1, 1]) s.fan(s.spot(a), { n: 4, spread: 0.6, lean: side * 1.1, power: 29, col: C.turq, col2: C.violet, life: 1.5, quiet: true }); fx.audio.boom('heavy', 1.2, 0); });
-  leap(15.7, SKYLINES.rio, C.green, C.gold, () => { fx.audio.boom('heavy', 1.2, 0); for (let i = 0; i < 8; i++) s.fan(v3(s.x((i / 7) * 1.9 - 0.95), 0.6), { n: 5, spread: 0.8, power: 38, col: hue(i / 8, 1.35), col2: C.gold, life: 1.6, quiet: true }); s.senrin(s.p(0, 0.72), 26, 9, 12, (i) => hue(i * 0.17, 1.3), 5, 0.4); });
-
-  // 6. Home. Parols, sun and three stars, the flag as wings, then midnight.
-  s.travel(16.4, null); s.at(16.4, () => world.setParty(0.8)); s.cam(16.3, { y: 6, z: 76, ly: 25 }, 1);
-  s.say(16.5, 'Uwi na tayo. Cebu!');
   const lamp = Math.min(11, (s.W * 0.22) / k);
-  parolShell(s, 16.6, -0.62, 0.62, lamp, PULA, 2.4); parolShell(s, 16.8, 0.62, 0.62, lamp, ASUL, 2.4);
-  parolShell(s, 17.05, -0.36, 0.88, lamp * 0.8, BERDE, 2); parolShell(s, 17.05, 0.36, 0.88, lamp * 0.8, GINTO, 2);
-  const mid = (): Vec3 => v3(0, s.y(0.5)); const r = Math.min(14 * k, s.W * 0.36);
-  sun(s, 17, 1.75, mid, r); threeStars(s, 17.35, 1.35, mid, r * 1.5, 6);
-  flagWings(s, 17.5, 32, 3); flagWings(s, 18, 37, 5); flagWings(s, 18.4, 42, 6);
-  s.cam(18.4, { y: 7, z: 84, ly: 26 }, 0.8);
-  s.at(18.75, () => world.setParty(0.1));
-  s.at(19, () => {
-    world.setParty(1); fx.boom(v3(0, s.y(0.75)), 'heavy', 1.9, C.gold, 0.6); fx.shockwave(v3(0, s.y(0.6)), 70, C.gold, 0.3);
+
+  // 0-1. Cebu, already alight: gold over the bridge, a parol on either side.
+  s.at(0, () => { world.setParty(0.6); world.setNight(0.6); }); s.glow(0, { a: C.gold, b: C.blue, neon: 1, windows: 0.9, speed: 1 });
+  s.cam(0, { y: 4, z: 60, ly: 20 }, 0.1); s.cam(0.15, { y: 6, z: 74, ly: 25 }, 2);
+  s.at(0.02, () => { const p = v3(0, s.y(0.74)); fx.boom(p, 'heavy', 1.4, C.gold, 0.3); fx.burst(p, 'chrysanthemum', Math.min(30, (s.W * 0.8) / k), 260, weep(C.kin, { life: 4.6, trail: 1.9, gravity: 3 })); fx.burst(p, 'ring', 13, 60, star(C.ice, C.blue, { life: 2.2 })); });
+  s.lanterns(0, 1.8, 14);
+  parolShell(s, 0.75, -0.6, 0.5, lamp, PULA, 2.2); parolShell(s, 1, 0.6, 0.5, lamp, ASUL, 2.2);
+  s.say(0.2, 'BBOY KIDLAT 2027');
+
+  // 2-3. Omagari: perfect rings, a colour to each.
+  s.travel(2, SKYLINES.hanabi); s.at(2, () => { world.setParty(0.2); world.setNight(0.5); }); s.glow(2, { a: C.ice, b: C.rose, neon: 0.3, windows: 0.4, speed: 0.4 });
+  s.cam(1.95, { y: 6, z: 74, ly: 27 }, 0.6);
+  const big = Math.min(27, (s.W * 0.86) / k);
+  rings(s, 2.5, 0, 0.74, big, [[C.kin, C.gold], [C.rose, C.red], [C.ice, C.blue], [C.gold, C.green]], 2.8);
+  for (const x of [-1, 1]) rings(s, 3.25, x * 0.58, 0.6, Math.min(16, big * 0.7), [[C.violet, C.ice], [C.gold, C.rose]], 2);
+
+  // 4-5. Golden Heaven: the whole width falls at once.
+  s.at(4, () => world.setNight(0.4));
+  s.cam(3.9, { y: 7, z: 82, ly: 26 }, 1.6);
+  for (const [x, y, d] of [[0, 0.88, 0], [-0.46, 0.78, 0.12], [0.46, 0.78, 0.12], [-0.88, 0.62, 0.24], [0.88, 0.62, 0.24]] as const) s.bloom(4.1 + d, x, y, [{ r: x ? 23 : 30, n: x ? 110 : 170, a: C.kin, look: 'weep', o: { life: 4.2, trail: 2, gravity: 3.8 } }], { size: x ? 0.8 : 1.3 });
+
+  // 6-7. Sydney: the arch burns and pours.
+  s.travel(6, SKYLINES.sydney); s.at(6, () => { world.setParty(0.7); world.setNight(0.6); });
+  s.glow(6, { a: C.gold, b: C.turq, neon: 1, windows: 0.8, speed: 1.6 });
+  s.cam(5.95, { x: -6, y: 5, z: 76, ly: 23 }, 0.3); s.cam(6.3, { x: 5, y: 7, z: 82, ly: 24 }, 1.6);
+  const arch = Object.entries(ANCHORS.sydney).filter(([n]) => /^arch\d/.test(n)).map(([, a]) => a).sort((a, b) => a[0] - b[0]);
+  arch.forEach((a, i) => { for (const b of [6.1 + Math.abs(i - (arch.length - 1) / 2) * 0.06, 7.1 + i * 0.04]) s.at(b, () => s.fan(s.spot(a), { n: 5, spread: 0.85, lean: a[0] * 0.024, power: 26, col: b < 7 ? C.gold : C.turq, col2: C.white, life: 1.5, quiet: i % 3 > 0 })); });
+  s.curtain(6.5, 1.4, -30 * k, 30 * k, () => 8.7 * k, C.gold, 9);
+  s.row(7.5, narrow ? 5 : 8, { n: 5, spread: 0.7, col: C.blue, col2: C.ice, power: 38, leanOut: 0.2 });
+
+  // 8. Dubai climbs. 9. Paris answers.
+  s.travel(8, SKYLINES.dubai); s.glow(8, { a: C.gold, b: C.ice, neon: 1, windows: 0.8, speed: 2.4 }); s.cam(7.95, { y: 9, z: 72, ly: 28 }, 0.8);
+  const spire = Object.values(ANCHORS.dubai).filter(([x, y]) => Math.abs(x) < 9 && y > 5).sort((a, b) => a[1] - b[1]);
+  spire.forEach((a, i) => s.at(8.05 + (i / spire.length) * 0.45, () => { const p = s.spot(a); for (const side of a[0] === 0 ? [-1, 1] : [Math.sign(a[0])]) s.fan(p, { n: 4, spread: 0.7, lean: side * 1.05, power: 25, col: i % 2 ? C.ice : C.gold, life: 1.4, quiet: i % 3 > 0 }); }));
+  s.at(8.5, () => { const p = s.spot(ANCHORS.dubai.top!); fx.boom(p, 'peony', 1.1, C.gold, 0.3); fx.burst(p, 'chrysanthemum', 22, 190, star(C.gold, C.ice, { life: 1.6 })); });
+  s.travel(9, SKYLINES.paris); s.glow(9, { a: C.champagne, b: C.gold, neon: 1, windows: 0.5, speed: 0.6 }); s.cam(8.95, { y: 6, z: 66, ly: 25 }, 1);
+  s.at(9.1, () => { const p = v3(0, s.y(0.74)); fx.boom(p, 'soft', 1.1, C.rose, 0.3); fx.shape(p, 'heart', 19, 300, { life: 2.6, size: 0.5, a: C.rose, b: C.champagne, drag: 5, hold: 1.4, gravity: 0.5, twinkle: 0.2 }); });
+  for (const x of [-1, 1]) s.bloom(9.4, x * 0.64, 0.5, [{ r: 13, n: 110, a: C.champagne, b: C.rose }], { size: 0.6, boom: 'soft' });
+
+  // 10-12. Hundreds of lights draw a whale, then the jeepney home.
+  s.travel(10, null); s.at(10, () => { world.setNight(0.3); world.setParty(0.4); }); s.glow(10, { neon: 0.4, windows: 0.5 });
+  s.cam(9.95, { y: 7, z: 73, ly: 24 }, 1);
+  s.say(10.15, 'Drone Symphony. Tingala!');
+  if (world.setSwarm) {
+    const lights = new DroneSwarm(world.density < 0.45 ? 300 : narrow ? 420 : 600);
+    s.at(9.98, () => { world.setSwarm?.(lights); lights.form('carpet'); });
+    s.at(10.05, () => lights.form('whale', 0.8 * s.bar)); s.at(11.45, () => lights.form('jeepney', 0.6 * s.bar));
+    s.at(12.72, () => lights.fade(0.3 * s.bar)); s.at(13.05, () => world.setSwarm?.(null));
+  } else for (const x of [-0.6, 0, 0.6]) s.bloom(10.5 + x, x, 0.6, [{ r: 14, n: 90, a: C.ice, b: C.blue }], { size: 0.7 });
+  for (const [b, x] of [[11, -1], [11.25, 1], [12.1, -1], [12.3, 1]] as const) s.at(b, () => s.fan(v3(s.x(x * 0.92), 0.6), { n: 5, spread: 0.8, power: 15, col: C.turq, col2: C.gold }));
+
+  // 13-16. The sky opens; a phoenix comes out of it.
+  s.at(12.9, () => fx.audio.signature('portal', 0));
+  s.motion(12.9, 5, (u) => { const b = u * 5; world.setCosmos?.({ portal: b < 1.4 ? Math.min(1, b / 1.05) : 0, galaxy: Math.min(1, Math.max(0, b - 0.7) / 0.6) * Math.min(1, Math.max(0, 5 - b) / 0.45), planets: Math.min(1, Math.max(0, b - 1.2) / 0.5) * Math.min(1, Math.max(0, 5 - b) / 0.45), gold: Math.max(0, b - 4.3) / 0.7 }); }, 20);
+  s.at(17.92, () => world.setCosmos?.(null));
+  s.cam(12.9, { y: 7, z: 60, ly: 29 }, 1.1); s.cam(14, { y: 7, z: 72, ly: 26 }, 1.4);
+  s.say(13.2, 'Bumubukas ang langit.');
+  s.at(14, () => { const c = v3(0, s.y(0.6), -30); fx.boom(c, 'heavy', 1.2, C.violet, 0.2); fx.shockwave(c, 56 * k, C.ice); });
+  s.at(14.6, () => {
+    const secs = 2.2 * s.bar; fx.audio.signature('phoenix', 0);
+    flyPhoenix(fx, secs, 32 * Math.max(0.62, k), (u) => v3(Math.sin(u * 4.4) * s.W * 0.34, s.y(0.16 + u * 0.44), -30 + u * 8), (u, t) => ({ grow: Math.min(1.2, u * 5), spread: Math.min(1, 0.25 + u * 2.6), beat: Math.sin(t * 3.4) * 0.85 + 0.1 }), 1.05);
+  });
+  for (const [b, x, y] of [[15.25, -0.72, 0.55], [15.5, 0.72, 0.55], [16, -0.6, 0.92], [16.25, 0.6, 0.92]] as const) s.bloom(b, x, y, [{ r: 15, n: 100, a: C.violet, b: C.ice }, { r: 6, n: 32, a: C.white, look: 'dot' }], { size: 0.8 });
+
+  // 17. Held breath. 18-20. Home: parols, the sun, three stars.
+  s.at(18, () => { world.setNight(0.6); world.setParty(0.7); }); s.glow(18, { a: C.gold, b: C.blue, neon: 0.9, windows: 0.9, speed: 1 });
+  s.cam(17.6, { y: 6, z: 74, ly: 25 }, 1);
+  s.say(18.05, 'Uwi na tayo. Pilipinas!');
+  parolShell(s, 18.1, -0.64, 0.5, lamp, PULA, 2.6); parolShell(s, 18.3, 0.64, 0.5, lamp, ASUL, 2.6);
+  parolShell(s, 19.4, -0.62, 0.86, lamp * 0.85, BERDE, 2.4); parolShell(s, 19.6, 0.62, 0.86, lamp * 0.85, GINTO, 2.4);
+  const mid = (): Vec3 => v3(0, s.y(0.55)); const r = Math.min(14 * k, s.W * 0.36);
+  sun(s, 18.5, 3.9, mid, r); threeStars(s, 19, 3.4, mid, r * 1.5, 6);
+
+  // 21-22. The flag's colours climb from either bank; the last beat is dark.
+  flagWings(s, 20.75, 30, 3); flagWings(s, 21.25, 35, 4); flagWings(s, 21.75, 40, 5); flagWings(s, 22.15, 43, 6);
+  s.wave(21.5, 0.8, 7, 0, { n: 3, spread: 0.4, power: 38, col: C.gold });
+  s.cam(22, { y: 7, z: 84, ly: 26 }, 0.9);
+  s.at(22.72, () => { world.setParty(0.1); world.glow({ neon: 0.1, windows: 0.2 }); });
+
+  // 23. Midnight. 24-25. Padayon.
+  s.at(23, () => {
+    world.setParty(1); world.glow({ a: C.gold, b: C.champagne, neon: 1, windows: 1, speed: 1 });
+    fx.boom(v3(0, s.y(0.75)), 'heavy', 2, C.gold, 0.5); fx.shockwave(v3(0, s.y(0.6)), 70, C.gold, 0.3);
     for (const [x, y, rad] of [[-0.78, 0.72, 24], [0.78, 0.72, 24], [-0.4, 0.98, 21], [0.4, 0.98, 21]] as const) fx.burst(s.p(x, narrow ? y + 0.12 : y), 'chrysanthemum', rad, 170, weep(C.kin, { life: 5.4, trail: 2, gravity: 3.6 }));
   });
-  s.words(19, '2027', 0.58, 25, (x, y) => scale(mix(C.amber, C.gold, y), 0.62 + 0.06 * x), 1.7, { n: 560 });
-  s.row(19.05, narrow ? 5 : 9, { n: 5, spread: 0.8, leanOut: 0.2, col: C.gold, power: 27 });
-  s.say(19.4, 'BBOY KIDLAT 2027. Padayon!');
-  s.lanterns(19.2, 1.4, 18);
+  s.words(23, '2027', 0.56, 25, (x, y) => scale(mix(C.amber, C.gold, y), 0.62 + 0.06 * x), 1.6, { n: 560 });
+  s.row(23.05, narrow ? 5 : 9, { n: 5, spread: 0.8, leanOut: 0.2, col: C.gold, power: 27 });
+  s.lanterns(23.6, 2.2, 34); s.cam(24, { y: 5, z: 68, ly: 22 }, 1.8);
+  s.at(24, () => world.setNight(0.9));
+  s.say(23.4, 'Bagong taon. Bagong pag-asa.'); s.say(24.6, 'Padayon lang.');
 }

@@ -34,6 +34,7 @@ const T = {
   wishHelp: ['Write a wish, a thank-you, a promise, or a name you miss. It stays on this device: nobody else sees it. The other lanterns are drawn by the game, not sent by other people.', 'Isulat ang hiling, pasasalamat, pangako, o pangalan ng nami-miss mo. Dito lang ito sa device mo: walang ibang makakakita. Ang ibang parol ay iginuhit ng laro, hindi galing sa ibang tao.', 'Isulat ang pangandoy, pasalamat, saad, o ngalan sa imong gimingaw. Dinhi ra ni sa imong device: walay laing makakita. Ang ubang parol gidrowing sa dula, dili gikan sa ubang tawo.'],
   wishLabel: ['Your wish', 'Ang hiling mo', 'Imong pangandoy'],
   wishHint: ['Good health for the whole family', 'Kalusugan para sa buong pamilya', 'Maayong panglawas sa tibuok pamilya'], release: ['Let it go', 'Paliparin', 'Paluparon'], another: ['Another wish', 'Isa pang hiling', 'Usa pa ka pangandoy'],
+  album: ['Original Soundtrack', 'Orihinal na Soundtrack', 'Orihinal nga Soundtrack'], albumSub: ['Every song, and a parol that listens.', 'Lahat ng kanta, at parol na nakikinig.', 'Tanang kanta, ug parol nga naminaw.'],
   orchestra: ['Sky Orchestra', 'Sky Orchestra', 'Sky Orchestra'], orchestraSub: ['Every firework is an instrument. Play the sky.', 'Bawat paputok, instrumento. Tugtugin ang langit.', 'Matag pabuto, instrumento. Tugtoga ang langit.'],
   ambience: ['Waterfront', 'Tabing-dagat', 'Baybayon'], listening: ['Listening on', 'Pinakikinggan sa', 'Naminaw sa'],
   m_auto: ['Automatic', 'Awtomatiko', 'Awtomatik'], m_speaker: ['Phone speaker', 'Speaker ng phone', 'Speaker sa selpon'], m_headphones: ['Headphones', 'Headphones', 'Headphones'], m_night: ['Night, softly', 'Gabi, mahina lang', 'Gabii, hinay lang'],
@@ -76,8 +77,8 @@ const T = {
   studio: ['Photo Mode', 'Photo Mode', 'Photo Mode'], studioSub: ['Freeze, slow motion, long exposure, record', 'I-freeze, slow-mo, long exposure, record', 'I-freeze, slow-mo, long exposure, record'], freeze: ['Freeze', 'I-freeze', 'I-freeze'], angle: ['Angle', 'Anggulo', 'Anggulo'], longExp: ['Long exposure', 'Long exposure', 'Long exposure'], hideUi: ['Hide buttons', 'Itago ang pindutan', 'Tagoi ang pislitanan'], done: ['Done', 'Tapos na', 'Human na'],
   quiet: ['Quiet celebration', 'Tahimik na selebrasyon', 'Hilom nga selebrasyon'], quietHelp: ['Softer sound, gentler light, no shaking. Good for babies, pets and tired hearts.', 'Mahinang tunog, banayad na ilaw, walang yanig. Para sa baby, sa alaga, at sa pagod na puso.', 'Hinay nga tingog, humok nga suga, walay uyog. Para sa bata, sa binuhi, ug sa kapoy nga kasingkasing.'],
   theme: ['Place', 'Lugar', 'Lugar'], tray: ['Show or hide the fireworks', 'Ipakita o itago ang mga paputok', 'Ipakita o tagoi ang mga pabuto'],
-  best: ['BEST OF BBOY KIDLAT', 'BEST OF BBOY KIDLAT', 'BEST OF BBOY KIDLAT'], bestSub: ['The whole festival in 45 seconds. One moment is yours.', 'Buong pista sa 45 segundo. May parte ka rito.', 'Tibuok pista sa 45 segundos. Naa kay parte dinhi.'],
-  bestShort: ['Best of · 0:45', 'Best of · 0:45', 'Best of · 0:45'],
+  best: ['BEST OF BBOY KIDLAT', 'BEST OF BBOY KIDLAT', 'BEST OF BBOY KIDLAT'], bestSub: ['The whole festival in 56 seconds, from Cebu to the stars and back', 'Buong pista sa 56 segundo: mula Cebu, sa mga bituin, at pauwi', 'Tibuok pista sa 56 segundos: gikan sa Sugbo, sa mga bituon, ug pauli'],
+  bestShort: ['Best of · 0:56', 'Best of · 0:56', 'Best of · 0:56'],
   living: ['Living Sky', 'Living Sky', 'Living Sky'], livingSub: ['Bend, spin and pour the fireworks with your hands', 'Baluktutin, paikutin at ibuhos ang paputok gamit ang kamay', 'Bawogon, tuyokon ug ibubo ang pabuto gamit ang kamot'],
   l_hint: ['Drag, circle, pinch or tap the fireworks.', 'I-drag, iikot, i-pinch o i-tap ang mga paputok.', 'I-drag, ituyok, i-pinch o i-tap ang mga pabuto.'], l_help: ['How to play', 'Paano maglaro', 'Unsaon pagdula'],
   l_bend: ['Drag to bend', 'I-drag: baluktutin', 'I-drag: mobawog'], l_pinch: ['Pinch to grow', 'I-pinch: palakihin', 'I-pinch: modako'], l_circle: ['Circle: a galaxy', 'Bilog: galaxy', 'Lingin: galaxy'], l_line: ['Line: a curtain', 'Guhit: kurtina', 'Linya: kurtina'], l_tap: ['Tap: a surprise', 'Tap: may sorpresa', 'Tap: naay sorpresa'],
@@ -85,7 +86,7 @@ const T = {
   meets: ['Two fireworks meet', 'Pagtatagpo ng dalawa', 'Panagtagbo sa duha'],
   director: ['Auto camera', 'Auto camera', 'Auto camera'], frame: ['Frame', 'Frame', 'Frame'], light_: ['Exposure', 'Liwanag', 'Kahayag'], record: ['Record', 'I-record', 'I-record'], recStop: ['Stop', 'Itigil', 'Hunonga'], recSaved: ['Video saved on this device', 'Na-save ang video sa device', 'Na-save ang video sa device'], recFail: ['This browser could not record', 'Hindi maka-record ang browser na ito', 'Dili maka-record kini nga browser'],
   v_home: ['Shore', 'Baybay', 'Baybayon'], v_low: ['Low', 'Mababa', 'Ubos'], v_wide: ['Wide', 'Malawak', 'Lapad'], v_left: ['Left', 'Kaliwa', 'Wala'], v_right: ['Right', 'Kanan', 'Tuo'], v_sky: ['Sky', 'Langit', 'Langit'], v_water: ['Water', 'Tubig', 'Tubig'],
-  bestPass: ['45 seconds. Sound on.', '45 segundo. Lakasan ang tunog.', '45 segundos. Kusga ang tingog.'],
+  bestPass: ['56 seconds. Sound on.', '56 segundo. Lakasan ang tunog.', '56 segundos. Kusga ang tingog.'],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type Key = keyof typeof T;
