@@ -108,7 +108,9 @@ async function expectRelease(page: Page, tag: '' | 'b' | 'c'): Promise<void> {
   expect(await page.title()).toMatch(tag ? new RegExp(`^\\[${tag}\\] `) : /^BBOY/);
   const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.endsWith('.js') && n.includes('/assets/')));
   expect(scripts.length).toBeGreaterThanOrEqual(2);
-  for (const s of scripts) expect(s).toMatch(tag ? new RegExp(`-${tag}\\.js$`) : /(?<!-[bc])\.js$/);
+  // Compared with the release's own list: a content hash can itself end in "-b" or "-c".
+  const own = [...(tag === 'b' ? B : tag === 'c' ? C : A).keys()];
+  for (const s of scripts) expect(own).toContain(new URL(s).pathname);
   expect(await page.evaluate(() => window.kidlat.world.constructor.name === 'Fallback2D')).toBe(false);
 }
 
