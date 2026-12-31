@@ -9,7 +9,7 @@ import type { App } from './app';
 import { h, icon, type Child } from './dom';
 import { sachet } from './sachet';
 
-export type PanelId = 'menu' | 'collection' | 'lab' | 'composer' | 'countdown' | 'greeting' | 'awards' | 'settings';
+export type PanelId = 'menu' | 'collection' | 'lab' | 'composer' | 'countdown' | 'greeting' | 'awards' | 'settings' | 'mundo' | 'place';
 const NAMES = ['Bagyong Ligaya', 'Kilig Cannon', 'Puso ng Sugbo', 'Walang Tulugan', 'Isa Pa Daw', 'Buhos Biyaya', 'Aray Ko Beh', 'Huling El Bimbo-m'];
 
 const btn = (label: string, click: () => void, cls = 'sign quiet'): HTMLButtonElement => h('button', { type: 'button', class: cls, click }, label);
@@ -24,19 +24,24 @@ export function panel(app: App, id: PanelId): { title: string; body: Child[] } {
     case 'greeting': return { title: t('greeting'), body: greeting(app) };
     case 'awards': return { title: t('awards'), body: awards(app) };
     case 'settings': return { title: t('settings'), body: settings(app) };
+    case 'mundo': return { title: t('tour'), body: app.fest ? app.fest.mundo(app) : loading(app, id) };
+    case 'place': return { title: byId(app.place)!.name, body: app.fest ? app.fest.place(app, app.place) : loading(app, id) };
   }
 }
+
+function loading(app: App, id: PanelId): Child[] { void app.loadFest().then((f) => { if (f && app.panelId === id) app.open(id); }); return [h('p', {}, t('loading'))]; }
 
 function menu(app: App): Child[] {
   const item = (k: Key, sub: Key, go: () => void): HTMLElement => h('button', { type: 'button', class: 'item', click: go }, h('span', {}, h('b', {}, t(k)), h('small', {}, t(sub))), icon('next'));
   return [
+    item('tour', 'tourSub', () => app.open('mundo')),
     item('finale', 'finaleSub', () => app.finale()),
-    item('tour', 'tourSub', () => app.tour()),
     item('collection', 'collectionSub', () => app.open('collection')),
     item('lab', 'labSub', () => app.open('lab')),
     item('composer', 'composerSub', () => app.open('composer')),
     item('countdown', 'countdownSub', () => app.open('countdown')),
     item('greeting', 'greetingSub', () => app.open('greeting')),
+    item('studio', 'studioSub', () => app.studio()),
     item('relax', 'relaxSub', () => app.relax()),
     h('div', { class: 'row' }, btn(t('awards'), () => app.open('awards')), btn(t('settings'), () => app.open('settings'))),
     h('p', { class: 'credit' }, 'Made with ❤️ in Cebu, Philippines.', h('br'), 'Built by Charlie James Abejo — ', h('a', { href: 'https://bboy.agency/', target: '_blank', rel: 'noopener' }, 'BBOY Agency'), '.'),
@@ -45,10 +50,10 @@ function menu(app: App): Child[] {
 
 function collection(app: App): Child[] {
   const out: Child[] = [];
-  for (const g of ['legend', 'pinoy', 'dev', 'world', 'secret'] as Group[]) {
+  for (const g of ['legend', 'pinoy', 'dev', 'world', 'fusion', 'secret'] as Group[]) {
     out.push(h('h3', {}, t(g)));
     if (g === 'secret') out.push(h('p', { style: 'margin-bottom:12px' }, t('secretHint')));
-    if (g === 'world') out.push(h('div', { class: 'row', style: 'margin:0 0 12px' }, btn(t('tour'), () => app.tour(), 'sign')));
+    if (g === 'world') out.push(h('div', { class: 'row', style: 'margin:0 0 12px' }, btn(t('tour'), () => app.open('mundo'), 'sign')));
     for (const m of FIREWORKS.filter((x) => x.group === g)) {
       const hidden = g === 'secret' && !app.store.data.seen.includes(m.id);
       const s = hidden ? sachet({ ...m, short: '???', name: '???', line: t('locked'), colors: ['#59628f', '#59628f'] }, () => app.toast(t('secretHint'))) : sachet(m, () => { app.select(m.id); app.fireAside(m.id); });
@@ -149,7 +154,9 @@ function greeting(app: App): Child[] {
   const line = (k: 'to' | 'from'): HTMLInputElement => { const i = h('input', { type: 'text', maxlength: LIMITS.from, value: g[k], placeholder: k === 'to' ? t('mgaDev') : '', autocomplete: 'off', input: () => { g[k] = cleanText(i.value, LIMITS.from); } }); return i; };
   const msg = h('textarea', { maxlength: LIMITS.message, rows: 3, input: () => { g.message = cleanText(msg.value, LIMITS.message); } });
   msg.value = g.message;
-  return [field(t('to'), line('to')), h('div', { style: 'height:8px' }), field(t('from'), line('from')), h('div', { style: 'height:8px' }), field(t('message'), msg),
+  const places = FIREWORKS.filter((f) => f.group === 'world');
+  const theme = select(app.theme, ['', ...places.map((f) => f.id)], (v) => { app.theme = v as typeof app.theme; }, (v) => byId(v)?.name ?? 'BBOY KIDLAT 2027');
+  return [field(t('theme'), theme), h('div', { style: 'height:8px' }), field(t('to'), line('to')), h('div', { style: 'height:8px' }), field(t('from'), line('from')), h('div', { style: 'height:8px' }), field(t('message'), msg),
     h('div', { class: 'row' }, btn(t('download'), () => void app.saveCard(), 'sign'), btn(t('copyLink'), () => void app.shareLink({ kind: 'greeting', greeting: { ...g, to: g.to || t('mgaDev') } })))];
 }
 
@@ -166,6 +173,7 @@ function settings(app: App): Child[] {
     h('h3', {}, t('sound')),
     field(t('volume'), slider(s.audio.master, 0, 1, 0.05, (v) => set(() => { s.audio.master = v; s.audio.muted = false; }))),
     field(t('music'), slider(s.audio.music, 0, 1, 0.05, (v) => set(() => { s.audio.music = v; }))), field(t('sfx'), slider(s.audio.sfx, 0, 1, 0.05, (v) => set(() => { s.audio.sfx = v; }))),
+    h('div', { class: 'row', style: 'margin-top:20px' }, btn(t('quiet'), () => { app.quiet(); app.open('settings'); })), h('p', {}, t('quietHelp')),
     h('h3', {}, t('quality')),
     field(t('quality'), select(s.quality, ['auto', 'low', 'medium', 'high'], (v) => set(() => { s.quality = v as typeof s.quality; }), (v) => t(`q_${v}` as Key))),
     field(t('amount'), slider(s.density, 0.3, 1, 0.05, (v) => set(() => { s.density = v; }))),

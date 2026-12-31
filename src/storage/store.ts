@@ -5,12 +5,15 @@ import { byId } from '../fireworks/catalog';
 import { DEFAULT_LAB, type LabConfig } from '../fireworks/custom';
 import { cleanLab, cleanShow, type ShowConfig } from '../share/codec';
 import type { Lang } from '../i18n';
+import { DEST_IDS, type DestId } from '../world/score';
 
 export interface Settings {
   lang: Lang; quality: QualityPref; audio: AudioLevels; density: number;
   reduceMotion: boolean; reduceFlash: boolean; shake: boolean; bloom: boolean;
 }
-export interface Save { settings: Settings; achievements: string[]; seen: string[]; lab: LabConfig; labs: LabConfig[]; show: ShowConfig }
+export interface Save { settings: Settings; achievements: string[]; seen: string[]; lab: LabConfig; labs: LabConfig[]; show: ShowConfig;
+  /** World Festival: places watched to the end, favourites, and whether to travel or stay over Cebu. */
+  stamps: DestId[]; faves: DestId[]; abroad: boolean }
 
 export const KEY = 'bboy-kidlat.v1';
 export const MAX_LABS = 12;
@@ -18,7 +21,7 @@ export const MAX_LABS = 12;
 export function defaults(reduced = false): Save {
   return {
     settings: { lang: 'fil', quality: 'auto', audio: { master: 0.8, music: 0.6, sfx: 0.9, muted: false }, density: 1, reduceMotion: reduced, reduceFlash: reduced, shake: !reduced, bloom: true },
-    achievements: [], seen: [], lab: { ...DEFAULT_LAB }, labs: [], show: { cells: [] },
+    achievements: [], seen: [], lab: { ...DEFAULT_LAB }, labs: [], show: { cells: [] }, stamps: [], faves: [], abroad: true,
   };
 }
 
@@ -27,6 +30,8 @@ const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : 
 const unit = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
 const ids = (v: unknown, ok: (s: string) => boolean): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && ok(x)))] : []);
+
+const places = (v: unknown): DestId[] => ids(v, (x) => (DEST_IDS as readonly string[]).includes(x)) as DestId[];
 
 /** Rebuilds a save from untrusted JSON; anything malformed falls back to its default. */
 export function parseSave(raw: string | null, reduced = false): Save {
@@ -46,6 +51,7 @@ export function parseSave(raw: string | null, reduced = false): Save {
     lab: cleanLab(j.lab) ?? d.lab,
     labs: (Array.isArray(j.labs) ? j.labs : []).slice(0, MAX_LABS).map(cleanLab).filter((x): x is LabConfig => !!x),
     show: cleanShow(j.show) ?? d.show,
+    stamps: places(j.stamps), faves: places(j.faves), abroad: bool(j.abroad, true),
   };
 }
 

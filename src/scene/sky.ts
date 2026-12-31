@@ -31,7 +31,10 @@ export function createSky(shared: Record<string, IUniform>): Mesh {
         // moon
         vec3 md = uMoon;
         float m = distance(d, md);
-        float disc = smoothstep(0.030, 0.0287, m);
+        // Measured on the picture plane, so the moon stays round near the edge of a wide view.
+        vec3 dv = (viewMatrix * vec4(d, 0.0)).xyz; vec3 mv = (viewMatrix * vec4(md, 0.0)).xyz;
+        float flat_ = mv.z < 0.0 && dv.z < 0.0 ? distance(dv.xy / dv.z, mv.xy / mv.z) : 1.0;
+        float disc = smoothstep(0.034, 0.0325, flat_);
         float crater = fbm((d.xy - md.xy) * 60.0 + 4.0);
         c = mix(c, vec3(0.95, 0.88, 0.70) * (0.55 + 0.55 * crater), disc);
         c += vec3(0.20, 0.19, 0.22) * exp(-m * 16.0) * 0.4 + vec3(0.03, 0.04, 0.08) * exp(-m * 3.6);
@@ -44,7 +47,7 @@ export function createSky(shared: Record<string, IUniform>): Mesh {
         for (int i = 0; i < ${MAX_FLASHES}; i++) {
           vec3 fd = normalize(uFlashPos[i].xyz - cameraPosition);
           float a = distance(d, fd);
-          glow += uFlashCol[i] * uFlashPos[i].w * (exp(-a * 6.0) * 0.050 + exp(-a * 1.9) * 0.014);
+          glow += uFlashCol[i] * uFlashPos[i].w * (exp(-a * 6.0) * 0.040 + exp(-a * 1.9) * 0.009);
         }
         c = mix(c, cloud + glow * 1.7, cl);
         c += glow * (0.45 + 0.75 * n);

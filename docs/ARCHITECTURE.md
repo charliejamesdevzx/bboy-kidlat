@@ -17,6 +17,7 @@ Both implement the `World` interface in `engine/world.ts`, so fireworks do not c
 | --- | --- |
 | `src/engine` | Renderers, particle pools, shaders, seeded random numbers, scheduler |
 | `src/fireworks` | Catalog (names and jokes), effects, launch patterns, shapes, palette, Lab effect |
+| `src/world` | World Fireworks Festival: scores, choreography engine, skylines, performances, picker and passport |
 | `src/scene` | Sky, city, bridge, water and foreground props |
 | `src/audio` | Web Audio synthesis: booms, signature sounds, music |
 | `src/modes` | Director, Grand Finale, countdown, achievements |
@@ -32,6 +33,15 @@ Both implement the `World` interface in `engine/world.ts`, so fireworks do not c
 3. The effect talks to `Fx` (`fireworks/fx.ts`), which emits particles, sound, flashes, smoke and shake through the `FxHost` interface in `engine/host.ts`.
 
 All timing goes through the scheduler rather than `setTimeout`, so pause and slow motion affect whole shows. The Grand Finale and countdown run at normal speed.
+
+## The festival
+
+`src/world/festival.ts` is the entry of a chunk that loads when the World Tour is first opened. The service worker caches it with everything else, so it also works offline.
+
+- `score.ts` fixes each performance's tempo, length and energy per bar. The music (`audio/world-tracks.ts`) and the choreography both read it, which is what keeps them in step.
+- `show.ts` is the choreography engine. Scripts in `shows/` place cues in bars and in normalised coordinates, so one script fits phones and wide screens. Random numbers are seeded, so a show is the same every time.
+- `venue.ts` draws the skyline from paths in `skylines.ts`. Over Cebu, the landmark appears as a drawing in light instead.
+- `run.ts` performs one show and gives its length. `App.travel` strings them into a tour.
 
 ## Rendering
 

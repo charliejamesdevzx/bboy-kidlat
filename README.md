@@ -33,11 +33,13 @@ Press **SINDIHAN NA!**, then:
 | M | Mute or unmute |
 | P | Pause or resume |
 | S | Slow motion |
+| W | World Tour |
+| Right arrow, during a tour | Next destination |
 | Esc | Close a panel, skip the finale, leave Relax |
 
 ## Ang paninda
 
-Thirty-three on the shelf, sold tingi.
+Forty-nine on the shelf, sold tingi.
 
 ### Alamat
 
@@ -79,31 +81,61 @@ Thirty-three on the shelf, sold tingi.
 | Vibe Coding Overdrive | Hindi ko alam paano gumana. Huwag mong galawin. |
 | Stack Overflow Supreme | Closed as duplicate of another firework. |
 
-### Mundo
+### Mundo: World Fireworks Festival
 
-Tributes to the world's best-known displays, seen from Cebu.
+*Isang sindi. Libutin ang mundo.* Every destination has its own firework **and** its own choreographed performance, with its own skyline, music, lighting and finale. They are original tributes, not copies of any official show.
 
-| Paputok | Inspired by | Ang sabi |
-| --- | --- | --- |
-| Hanabi Senpai | Classic Japanese shells, Sumida River, Tokyo | Perpektong bilog. Pati usok, nakapila. |
-| Phoenix ng Nagaoka | Nagaoka Festival, Niigata, Japan | Dalawang kilometrong ginto. Bumabangon kahit Lunes. |
-| Sydney Harbour, Mate! | Sydney Harbour Bridge | Nauna na naman silang mag-New Year. Sana all. |
-| Hong Kong Swerte 8 | Victoria Harbour | May laser, may tore, may pasalubong. |
-| Dubai Overtime | Burj Khalifa | Burj Khalifa. Kalahati ng nanonood, kabayan. |
-| Paris, Je T’aime Kita | Eiffel Tower, Bastille Day | Eiffel Tower. Kamukha ng cell site sa amin. |
-| London Eye Bag | London Eye and Big Ben | Umiikot buong gabi. Parang ikaw, hindi makatulog. |
-| Happy New York | Times Square ball drop | Isang bola, isang milyong tao, walang CR. |
+![One moment from each of the sixteen performances](docs/world-tour.jpg)
+
+| Paputok | Ang sabi |
+| --- | --- |
+| Phoenix of a Thousand Wishes | Nagaoka, Japan. Bumabangon kahit Lunes. |
+| Hanabi Infinity | Omagari, Japan. Perpektong bilog. Pati usok, nakapila. |
+| Crown of the Desert | Dubai, UAE. Kalahati ng nanonood, kabayan. |
+| Harbour of Eternity | Sydney, Australia. Nauna na naman silang mag-New Year. Sana all. |
+| Lion City Symphony | Singapore. Bawal magkalat, kaya pati kislap nakahanay. |
+| The Midnight Crown | London, UK. Umiikot buong gabi. Parang ikaw, hindi makatulog. |
+| Lumière Éternelle | Paris, France. Kamukha ng cell site sa amin, pero kinikilig ka. |
+| Dragon of Victoria | Hong Kong. Swerte raw. Subukan mo na ring tumaya sa pag-ibig. |
+| Seoul Dreamscape | Seoul, South Korea. Episode 16 na. Magkakatuluyan ba sila? |
+| Carnaval Cósmico | Copacabana, Brazil. Sinulog, pero may samba. Magkakasundo tayo. |
+| Aurora Symphony | Montréal, Canada. Malamig sa labas, mainit sa puso, mahal ang remittance. |
+| Celestial Dragon Dynasty | Liuyang, China. Dito ipinanganak ang tatay ng lahat ng paputok. |
+| Rhine of Stars | Rhine, Germany. Eksaktong 12:00:00. Walang Filipino time dito. |
+| Liberty Supernova | New York, USA. Isang milyong tao, walang CR. |
+| Dragon of the Midnight Tower | Taipei, Taiwan. Walong palapag ng paputok. Milk tea sa dulo. |
+| BBOY KIDLAT — Pride of the Philippines | Cebu, Philippines. Bagong taon. Bagong pag-asa. Padayon lang. |
+
+### Fusion
+
+Two places, one new idea.
+
+| Paputok | Ang sabi |
+| --- | --- |
+| Hanabi ng Sugbo | Japan × Pilipinas. Disiplinado, pero may torotot. |
+| Skyline Ascension | Dubai × Singapore. Lahat pataas. Pati renta. |
+| Harbour of Dragons | Sydney × Hong Kong. Dalawang dragon, isang parking. |
+| Eternal Love | Paris × Seoul. Para sa mga umaasa pa rin. |
+| Fiesta Mundial | Brazil × Pilipinas. Bawal ang nakaupo. |
+| Aurora Hanabi | Canada × Japan. Tahimik na tahimik. Tapos, wow. |
+| Midnight Alliance | New York × London. Magkaiba ng oras, iisang party. |
+| Dragon ng Kidlat | Liuyang × Cebu. Nakalunok ng kidlat. Okay lang siya. |
 
 And **six are lihim**. We are not telling. The moon knows one, and so does your keyboard.
 
 ## Modes
 
 - **Grand Finale**: 45 seconds, sound on.
-- **World Tour**: Japan, Sydney, Hong Kong, Dubai, Paris, London and New York back to back, then home to Cebu. About a minute.
+- **World Tour**: 16 destinations. *Express* is the signature shells in about a minute, *Festival* is five cities in about three, *Kumpleto* is all sixteen plus One Sky in under eleven. Travel to each skyline, or watch everything over Cebu. Pause, skip ahead or go home at any time.
+- **One Sky, One World**: the ultimate finale. Twelve acts, about 85 seconds, and it ends at home.
+- **Pasaporte**: watch a performance to the end and it gets stamped. Nothing is locked behind it.
+- **Museo**: each destination lists checked facts about the real event, kept apart from our own fiction. Sources: [docs/MUSEUM_SOURCES.md](docs/MUSEUM_SOURCES.md).
+- **Photo Mode**: freeze the sky, change the angle, long exposure, hide the buttons.
+- **Quiet celebration** (in Settings): softer sound, gentler light, less motion.
 - **Fireworks Lab**: design your own (colours, pattern, spark shape, density, trail, glow, duration, sound), save up to 12, share by link.
 - **Show Composer**: arrange a 12-second show on a grid and share it.
 - **Countdown**: time to 2027 in the Philippines and where you are, plus a ten-second countdown into the finale. If you are playing when Philippine midnight approaches, the sky takes over.
-- **Send a greeting**: share a link, or download a greeting card made from your own sky.
+- **Send a greeting**: share a link, or download a greeting card made from your own sky, over any of the 16 places.
 - **Relax**: quiet fireworks, no buttons. Tap to return.
 - **Photo** and **Achievements**: keep the evidence.
 

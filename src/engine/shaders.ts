@@ -43,8 +43,8 @@ float envelope(float t, float life) {
 export const trailVert = /* glsl */ `
 ${PATH}
 ${ENVELOPE}
-uniform float uPixel;
-varying vec3 vColor; varying float vSide; varying float vAlpha;
+uniform float uPixel; uniform float uLong;
+varying vec3 vColor; varying float vSide; varying float vAlpha; varying vec2 vGlit;
 void main() {
   float t = uTime - a0.w;
   float life = a1.w;
@@ -55,7 +55,7 @@ void main() {
     p = a0.xyz + a1.xyz * u;
     q = p - a1.xyz * 0.1;
   } else {
-    float tt = max(0.0, t - a3.w * u);
+    float tt = max(0.0, t - a3.w * uLong * u);
     p = pathAt(tt);
     q = pathAt(tt + 0.02);
   }
@@ -77,14 +77,20 @@ void main() {
   vAlpha = along * spread * envelope(t, life) * min(1.0, want / minW + 0.25);
   vColor = mix(a2.xyz, a3.xyz, clamp(smoothstep(0.1, 0.75, age) + u * 0.25, 0.0, 1.0));
   vSide = position.x;
+  // Embers sit still in the air while the star flies on, so glitter is fixed to the path, not to the head.
+  vGlit = vec2(seg ? 0.0 : a4.w * uTwinkle * smoothstep(0.02, 0.3, u), (t - a3.w * uLong * u) * 26.0 + a5.y * 97.0);
 }`;
 
 export const trailFrag = /* glsl */ `
 uniform float uGain;
-varying vec3 vColor; varying float vSide; varying float vAlpha;
+varying vec3 vColor; varying float vSide; varying float vAlpha; varying vec2 vGlit;
+float h1(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 void main() {
   float edge = max(0.0, 1.0 - vSide * vSide); // MSAA can extrapolate past the edge; pow of a negative is NaN
   vec3 c = vColor * edge + vec3(1.0) * pow(edge, 6.0) * 0.18 * dot(vColor, vec3(0.33));
+  float cell = floor(vGlit.y); float n = h1(cell); float at = fract(vGlit.y) - 0.5;
+  float ember = (0.18 + 3.4 * n * n * n) * smoothstep(0.5, 0.12, abs(at));
+  c *= mix(1.0, ember, vGlit.x);
   gl_FragColor = vec4(c * vAlpha * uGain, 1.0);
 }`;
 
@@ -178,7 +184,7 @@ void main() {
   float d = length(vUv);
   float n = fbm(vUv * 1.8 + vSeed * 40.0);
   float a = smoothstep(1.0, 0.1, d + (n - 0.5) * 0.9) * vA;
-  vec3 lit = vec3(0.012, 0.016, 0.034) + flashAt(vWorld, 16.0) * 0.16;
+  vec3 lit = vec3(0.012, 0.016, 0.034) + flashAt(vWorld, 16.0) * 0.12;
   gl_FragColor = vec4(lit * a, a * 0.55);
 }`;
 
@@ -187,14 +193,14 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 export const finalFrag = /* glsl */ `
-uniform sampler2D tDiffuse; uniform float uTime; uniform float uGlitch; uniform float uExposure; uniform vec2 uRes;
+uniform sampler2D tDiffuse; uniform float uTime; uniform float uGlitch; uniform float uExposure; uniform float uVeil; uniform vec2 uRes;
 varying vec2 vUv;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // Tone-map brightness, not channels, so a bright blue stays blue; only the very hottest cores go white.
 vec3 tone(vec3 x) {
   float m = max(max(x.r, x.g), max(x.b, 1e-4));
   float k = clamp((m * (2.51 * m + 0.03)) / (m * (2.43 * m + 0.59) + 0.14), 0.0, 1.0);
-  return mix(x / m, vec3(1.0), 0.62 * smoothstep(1.6, 9.0, m)) * k;
+  return mix(x / m, vec3(1.0), 0.5 * smoothstep(2.6, 14.0, m)) * k;
 }
 void main() {
   vec2 uv = vUv; vec3 c;
@@ -209,6 +215,7 @@ void main() {
   c = pow(c, vec3(1.0 / 2.2));
   vec2 q = vUv - 0.5;
   c *= 1.0 - 0.42 * dot(q, q) * 1.6;
+  c *= 1.0 - uVeil;
   c += (h(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.016;
   gl_FragColor = vec4(c, 1.0);
 }`;

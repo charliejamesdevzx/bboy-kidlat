@@ -1,5 +1,7 @@
 import type { RGB, Style, Vec3 } from '../engine/particle';
+import { flyDragon, flyPhoenix } from './creatures';
 import type { Effect } from './effects';
+import { crown, sketch } from './festival';
 import { v3, type Fx } from './fx';
 import { glit, glyph, petal, willow } from './looks';
 import { C, hue, mix, scale } from './palette';
@@ -23,20 +25,38 @@ const jet = (fx: Fx, x: number, y: number, a: number, speed: number, col: RGB, n
     fx.host.emit(x, y, -30, Math.cos(q) * v, Math.sin(q) * v, fx.r(-2, 2), { life, lifeVar: 0.25, size: 0.42, a: col, b: C.gold, trail: 0.24, drag: 1, gravity: 11, twinkle: 0.3 });
   }
 };
+/** An even fan of long comets. `lean` > 0 tips it to the right. */
+const rays = (fx: Fx, x: number, y: number, n: number, spread: number, power: number, col: RGB, b: RGB, lean = 0): void => {
+  for (let i = 0; i < n; i++) { const a = Math.PI / 2 - lean - (i / (n - 1) - 0.5) * spread; const v = power * fx.k * 1.2; fx.host.emit(x, y, -31, Math.cos(a) * v, Math.sin(a) * v, 0, { life: 1.9, lifeVar: 0.04, size: 0.42, a: col, b, trail: 0.7, drag: 0.9, gravity: 11, twinkle: 0.3 }); }
+};
 /** Japanese shells are perfect spheres whose stars change colour together and go out together. */
 const kiku = (fx: Fx, p: Vec3, r: number, n: number, a: RGB, b: RGB, o: Partial<Style> = {}): void =>
   fx.burst(p, 'chrysanthemum', r, n, petal(a, b, { life: 2.7, lifeVar: 0.03, trail: 0.5, drag: 1.9, gravity: 2, hold: 0.7, ...o }));
 
-/** Sumida River, Tokyo: one flawless shell at a time, with room to breathe. */
+/** Hangs in the air until it nearly touches the water. */
+const weep = (a: RGB, o: Partial<Style> = {}): Style => willow(a, { life: 5.4, lifeVar: 0.12, size: 0.32, trail: 1.8, drag: 1.15, gravity: 4, twinkle: 0.8, ...o });
+/** One layer of a sphere whose stars change colour more than once: each stage hands its flight to the next. */
+const relay = (fx: Fx, p: Vec3, r: number, n: number, stages: readonly RGB[], step: number, o: Partial<Style> = {}): void => {
+  const c = fx.count(n); const d = 1.9; const v = r * fx.k * d;
+  for (let i = 0; i < c; i++) {
+    const y = 1 - (2 * (i + 0.5)) / c; const s = Math.sqrt(1 - y * y); const a = i * 2.39996; const dir = [Math.cos(a) * s, y, Math.sin(a) * s] as const;
+    stages.forEach((col, j) => {
+      const t = j * step; const e = (1 - Math.exp(-d * t)) / d; const left = v * Math.exp(-d * t); const last = j === stages.length - 1;
+      fx.host.emit(p.x + dir[0] * v * e, p.y + dir[1] * v * e, p.z + dir[2] * v * e, dir[0] * left, dir[1] * left, dir[2] * left,
+        { life: last ? 2 : step * 1.5, lifeVar: 0.02, size: 0.5, a: col, b: stages[j + 1] ?? scale(col, 0.7), trail: 0.4, drag: d, gravity: last ? 2 : 0, hold: 0.5, ...o }, t);
+    });
+  }
+};
+
+/** Omagari: spheres inside spheres, every layer changing colour in its own time. */
 const hanabi: Effect = (fx, p) => {
   const k = fx.k;
   const side = Math.min(33 * k, fx.halfW * 0.6);
   fx.audio.signature('hanabi', fx.pan(p));
-  // Yae-shin kiku: a chrysanthemum with two hearts.
+  // Five nested spheres; the colours travel inwards, so it seems to go on for ever.
   fx.boom(p, 'heavy', 1.4, C.gold);
-  kiku(fx, p, 28, 420, C.gold, C.red);
-  kiku(fx, p, 17, 170, C.ice, C.blue, { trail: 0.18 });
-  kiku(fx, p, 8.5, 80, C.white, C.pink, { trail: 0.1 });
+  const tones = [C.gold, C.rose, C.violet, C.turq, C.white];
+  [[27, 330], [20.5, 190], [14.5, 110], [9, 56], [4, 22]].forEach(([r, n], i) => relay(fx, p, r!, n!, [C.gold, tones[(i + 1) % 5]!, tones[(i + 3) % 5]!], 0.55));
   fx.after(0.9, () => fx.say('Tamaya~! Kagiya~!'));
   // Botan: a peony, all colour and no tail.
   for (const s of [-1, 1]) fx.after(1.5 + (s + 1) * 0.2, () => {
@@ -75,22 +95,36 @@ const nagaoka: Effect = (fx, p) => {
       if (i % 2 === 0) fx.after(0.5, () => { const q = v3(x, 25 * k + 4); fx.burst(q, 'willow', 10, 60, willow(C.gold, { life: 2.6, trail: 0.7 })); fx.audio.boom('pop', 0.6, s * i / 8); });
     }
   });
-  fx.after(1.7, () => {
-    fx.boom(c, 'heavy', 1.6, C.amber, 1.2);
-    fx.shape(c, 'phoenix', 40, 1100, (x, y) => glyph(mix(C.red, C.gold, Math.min(1, Math.max(0, y * 0.9 + 0.15 + Math.abs(x - 0.5) * 0.3))), { life: 4, hold: 2.7, size: 0.44, drag: 4, gravity: 4, twinkle: 0.4 }));
+  // The bird climbs out of the smoke, beating its wings.
+  const h = Math.min(47 * k, W * 1.75); const secs = 3.5; const y1 = Math.min(c.y, fx.topY + 9 - h * 0.3);
+  const at = (u: number, t: number): Vec3 => v3(Math.sin(t * 0.7) * 1.5, y1 - 7 * k * (1 - Math.min(1, u * 1.5)) ** 2 + Math.sin(t * 2.2) * 0.8 * k);
+  fx.after(1.4, () => {
+    fx.boom(c, 'heavy', 1.4, C.amber, 0.7);
+    flyPhoenix(fx, secs, h, at, (u, t) => ({ grow: Math.min(1.2, u * 4.5), spread: Math.min(1, 0.25 + u * 2.6), beat: Math.sin(t * 2.7) * 0.85 + 0.12 }));
     fx.say('Bumabangon mula sa abo.');
+  });
+  // Its feathers scatter, and every feather becomes a small firework.
+  fx.after(1.4 + secs, () => {
+    const q = at(1, secs); fx.boom(q, 'peony', 1.3, C.amber, 0.5);
+    for (let i = 0; i < 16; i++) {
+      const s = i % 2 ? 1 : -1; const j = Math.floor(i / 2) / 7; const a = 1.25 - j * 1.75; const l = h * fx.r(0.5, 0.78); const T = 0.55 + j * 0.25; const e = (1 - Math.exp(-1.2 * T)) / 1.2;
+      const x0 = q.x + s * h * 0.12; const to = v3(Math.max(-W, Math.min(W, q.x + s * Math.cos(a) * l * 1.15)), Math.min(fx.topY + 4, q.y + Math.sin(a) * l * 0.62));
+      fx.host.emit(x0, q.y, q.z, (to.x - x0) / e, (to.y - q.y) / e, 0, { life: T * 1.1, size: 0.6, a: C.gold, b: C.red, trail: 0.7, drag: 1.2, twinkle: 0.5 });
+      fx.after(T, () => { fx.burst(to, 'chrysanthemum', 7.5, 44, petal(i % 3 ? C.gold : C.ice, i % 3 ? C.red : C.blue, { life: 1.7, size: 0.36, trail: 0.45, drag: 2.2 })); if (i % 4 === 0) fx.audio.boom('pop', 0.7, fx.pan(to)); });
+    }
   });
   // Niagara: a waterfall of sparks the width of the river.
   fx.after(2.6, () => {
-    fx.animate(2.8, 50, () => { for (let i = 0; i < 8; i++) fx.host.emit(fx.r(-W, W), 15, -30, fx.r(-0.6, 0.6), fx.r(-3, 0), 0, { life: 1.25, lifeVar: 0.2, size: 0.34, a: C.white, b: C.gold, trail: 0.3, drag: 0.5, gravity: 17, twinkle: 0.5 }); });
+    fx.animate(2.6, 50, () => { for (let i = 0; i < 5; i++) fx.host.emit(fx.r(-W, W), 15, -30, fx.r(-0.6, 0.6), fx.r(-3, 0), 0, { life: 1.25, lifeVar: 0.2, size: 0.34, a: C.white, b: C.gold, trail: 0.3, drag: 0.5, gravity: 17, twinkle: 0.5 }); });
     fx.audio.boom('willow', 0.9, 0);
   });
-  // Sanshakudama: one shell, the width of a village.
-  fx.after(4.6, () => fx.rise(v3(0, 1), c, 1, C.gold, () => {
-    fx.boom(c, 'thunder', 2, C.gold, 1.4);
-    kiku(fx, c, 50, 760, C.gold, C.amber, { life: 4.4, lifeVar: 0.08, trail: 1.2, size: 0.55, twinkle: 0.4 });
-    kiku(fx, c, 24, 200, C.white, C.red, { life: 2.6, trail: 0.3 });
-  }));
+  // The wall: golden willows from bank to bank, on one beat.
+  fx.after(6, () => {
+    fx.boom(c, 'thunder', 1.9, C.gold, 0.9);
+    const n = fx.halfW < 40 ? 3 : 7;
+    for (let i = 0; i < n; i++) { const x = W * (-0.9 + (1.8 * i) / (n - 1)); fx.burst(v3(x, c.y - 2 - (i % 2) * 6 * k), 'chrysanthemum', i % 2 ? 19 : 23, n === 3 ? 170 : 105, weep(C.kin, { life: 4.4 })); }
+    for (let i = 0; i < 9; i++) jet(fx, W * (-1 + i * 0.25), 2, Math.PI / 2, 34, C.gold, 6, 0.2, 2);
+  });
 };
 
 /** Sydney: the Harbour Bridge as a launcher, with a waterfall off the deck. */
@@ -127,7 +161,7 @@ const sydney: Effect = (fx, p) => {
 
 /** Dubai: a tower that is itself the launcher, over dancing fountains. */
 const dubai: Effect = (fx, p) => {
-  const k = fx.k; const x0 = stand(fx, p, 9 * k); const base = GROUND - 3; const H = fx.topY - 5 - base; const T = 6.4;
+  const k = fx.k; const x0 = stand(fx, p, 9 * k); const base = GROUND - 3; const H = fx.topY - 13 * k - base; const T = 6.4;
   /** Half width of the stepped spire at height u. */
   const half = (u: number): number => 6.2 * k * Math.max(0.05, 1 - Math.ceil(u * 9) / 9) + 0.35;
   fx.audio.signature('dubai', fx.pan(p));
@@ -153,14 +187,24 @@ const dubai: Effect = (fx, p) => {
   fx.after(3.9, () => {
     const q = v3(x0, base + H);
     fx.boom(q, 'heavy', 1.8, C.gold, 1.2);
-    for (let i = 0; i < 15; i++) jet(fx, q.x, q.y - i * H * 0.045, i % 2 ? 0.25 : Math.PI - 0.25, 34, i % 3 ? C.gold : C.white, 12, 0.35, 1.8);
-    fx.burst(q, 'willow', 28, 300, willow(C.gold));
+    // The tower puts on its crown: seven tall points, a pearl on each, turquoise in the band.
+    const h = Math.min(24 * k, fx.halfW * 1.2); const o = v3(q.x, q.y + h * 0.36);
+    const tips = [-3, -2, -1, 0, 1, 2, 3].map((i) => [i * 0.2, 0.42 - Math.abs(i) * 0.085 - (i % 2 ? 0.02 : 0)] as const);
+    const rim = (y: number): (readonly [number, number])[] => Array.from({ length: 13 }, (_, i) => { const x = -0.44 + i * (0.88 / 12); return [x, y + x * x * 0.35] as const; });
+    const points: (readonly [number, number])[] = [];
+    for (const [x, y] of tips) points.push([x * 0.7 - 0.065, -0.2 + x * x * 0.2], [x, y]);
+    points.push([0.485, -0.128]);
+    sketch(fx, o, h, [{ pts: rim(-0.38), col: C.gold, size: 0.6 }, { pts: rim(-0.24), col: C.gold, size: 0.6 }, { pts: points, col: C.gold, size: 0.55 }], 3.1);
+    for (const [x, y] of tips) fx.host.emit(o.x, o.y, -29, x * h * 5, (y + 0.04) * h * 5, 0, { life: 3.1, size: 1.5, a: C.white, b: C.gold, drag: 5, hold: 2.2, gravity: 3 });
+    for (let i = 0; i < 9; i++) { const x = -0.38 + i * 0.095; fx.host.emit(o.x, o.y, -29, x * h * 5, (-0.31 + x * x * 0.35) * h * 5, 0, { life: 3.1, size: 1, a: i % 2 ? C.turq : C.ice, drag: 5, hold: 2.2, gravity: 3 }); }
+    // Gold spills down both sides like dunes.
+    for (let i = 0; i < 9; i++) fx.after(i * 0.05, () => { for (const s of [-1, 1]) rays(fx, x0 + s * half(i / 9), base + H * (0.92 - i * 0.09), 3, 0.3, 20 + i * 1.6, i % 3 ? C.gold : C.champagne, C.kin, s * 1.05); });
   });
 };
 
 /** London: the Eye turns while Big Ben strikes. */
 const london: Effect = (fx, p) => {
-  const k = fx.k; const R = Math.min(17 * k, fx.halfW * 0.7); const x0 = stand(fx, p, R + 3); const c = v3(x0, GROUND + R); const T = 6.2;
+  const k = fx.k; const R = Math.min(17 * k, fx.halfW * 0.7); const x0 = stand(fx, p, R + 3); const c = v3(x0, GROUND + R); const T = 4.7;
   const spin = 0.5;
   const wheel = (o: Partial<Style>, col: RGB): Style => lamp(col, T, { drag: 5, gravity: 0, spin, ...o });
   const r = R / k;
@@ -178,9 +222,12 @@ const london: Effect = (fx, p) => {
     for (let j = 0; j < 16; j++) { const a = (j / 16) * TAU + i * 0.2; jet(fx, c.x + Math.cos(a) * R, c.y + Math.sin(a) * R, a + (i % 2 ? 0.5 : -0.5), 21, [C.red, C.white, C.ice, C.gold][i]!, 6, 0.1, 1.2); }
   });
   fx.after(4.1, () => {
-    fx.boom(c, 'heavy', 1.8, C.white, 1.2);
-    fx.burst(c, 'corona', R / k + 17, 420, (i) => petal([C.red, C.white, C.blue][i % 3]!, C.gold, { life: 2.8 }));
-    fx.shockwave(c, 40, C.ice);
+    // The wheel lets go of its lights, and they gather above it as a crown.
+    const h = Math.min(30 * k, fx.halfW * 1.6); const o = v3(x0, Math.min(fx.topY - h * 0.28, c.y + 8 * k));
+    fx.boom(o, 'heavy', 1.8, C.gold, 0.6);
+    crown(fx, o, h, 3.8);
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU; fx.host.emit(c.x + Math.cos(a) * R, c.y + Math.sin(a) * R, -31, Math.cos(a) * R * 1.7, Math.sin(a) * R * 1.7, 0, petal([C.red, C.white, C.blue][i % 3]!, C.gold, { life: 2.4, trail: 0.6 })); }
+    fx.say('God save the… kapitbahay na may karaoke.');
     for (const s of [-1, 1]) fx.after(0.3, () => { const q = v3(s * fx.halfW * 0.72, fx.topY - 9); fx.boom(q, 'peony', 1, C.red, 0.5); fx.burst(q, 'chrysanthemum', 15, 170, petal(s < 0 ? C.red : C.blue, C.white)); });
   });
 };
@@ -198,7 +245,7 @@ const paris: Effect = (fx, p) => {
   fx.after(0.4, () => fx.animate(4.4, 30, (t) => { for (const s of [0, Math.PI]) { const a = t * 0.8 + s; fx.line(top, v3(top.x + Math.cos(a) * 46 * fx.k, top.y + Math.abs(Math.sin(a)) * 8, -30 + Math.sin(a) * 20), { life: 0.07, size: 0.3, a: scale(C.ice, 0.35), b: scale(C.ice, 0.2) }); } }));
   // Tricolour: blue, white, red, left to right.
   for (let i = 0; i < 4; i++) fx.after(1 + i * 0.6, () => {
-    [C.blue, C.white, C.red].forEach((col, j) => jet(fx, x0 + (j - 1) * h * 0.12, base + h * 0.24, Math.PI / 2 - (j - 1) * 0.62, 29, col, 24, 0.24, 1.9));
+    [C.blue, C.white, C.red].forEach((col, j) => rays(fx, x0 + (j - 1) * h * 0.13, base + h * 0.25, 6, 0.5, j === 1 ? 24 : 32, col, j === 1 ? C.gold : col, (j - 1) * 0.72));
     fx.audio.boom('pop', 0.8, fx.pan(c));
   });
   for (let i = 0; i < 10; i++) fx.after(3.4 + i * 0.05, () => { for (const s of [-1, 1]) jet(fx, x0, base + h * (0.35 + i * 0.06), s > 0 ? 0.35 : Math.PI - 0.35, 26, s < 0 ? C.blue : C.red, 10, 0.2, 1.7); });
@@ -239,7 +286,7 @@ const newyork: Effect = (fx, p) => {
   });
 };
 
-/** Hong Kong: lasers off the towers, twin barges in mirror image, and a lucky 8. */
+/** Hong Kong: a dragon crosses the harbour above three tiers of fans, under slow lasers. */
 const hongkong: Effect = (fx, p) => {
   const k = fx.k; const W = fx.halfW; const c = v3(0, Math.min(p.y, fx.topY - 9));
   fx.audio.signature('hongkong', 0);
@@ -249,26 +296,27 @@ const hongkong: Effect = (fx, p) => {
     for (let i = 0; i < 8; i++) {
       const s = i < 4 ? -1 : 1; const j = i % 4; const x = s * W * (0.24 + j * 0.2);
       const a = Math.PI / 2 + s * Math.sin(t * 1.3 + j * 0.55) * 0.62;
-      fx.line(v3(x, 9 + (j % 2) * 4), v3(x + Math.cos(a) * 62, 9 + Math.sin(a) * 62, -34), { life: 0.07, size: 0.24, a: scale(cols[j]!, 0.42 * fade), b: scale(cols[j]!, 0.22 * fade) });
+      fx.line(v3(x, 9 + (j % 2) * 4), v3(x + Math.cos(a) * 62, 9 + Math.sin(a) * 62, -34), { life: 0.07, size: 0.24, a: scale(cols[j]!, 0.26 * fade), b: scale(cols[j]!, 0.14 * fade) });
     }
   });
-  for (let i = 0; i < 6; i++) fx.after(0.5 + i * 0.42, () => {
-    const col = i % 2 ? C.gold : C.red; const y = c.y - 12 * k + (i % 3) * 7 * k;
-    for (const s of [-1, 1]) {
-      const q = v3(s * W * (0.72 - (i % 3) * 0.16), y);
-      jet(fx, q.x, 2, Math.PI / 2 + s * 0.12, 30, col, 8, 0.1);
-      fx.burst(q, i % 3 === 2 ? 'saturn' : 'chrysanthemum', 11.5, 110, petal(col, i % 2 ? C.red : C.gold, { life: 2.1, trail: 0.3 }));
-      fx.audio.boom('peony', 0.65, s * 0.7);
-    }
-    fx.host.flash(v3(0, y), col, 0.6, 3);
+  // Fans in three layers, mirrored: low and wide from the water, tighter and higher behind.
+  const layers = [[C.red, C.gold, 29, 1.7, 0.84], [C.gold, C.amber, 36, 1.1, 0.56], [C.cyan, C.blue, 43, 0.7, 0.28]] as const;
+  for (let i = 0; i < 9; i++) fx.after(0.3 + i * 0.48, () => {
+    const [col, b, power, spread, x] = layers[i % 3]!;
+    for (const s of [-1, 1]) { rays(fx, s * W * x, 2, 9, spread, power, col, b); fx.audio.boom('pop', 0.55, s * x); }
+    fx.host.flash(v3(0, 8), col, 0.5, 3);
   });
-  fx.after(3.1, () => {
-    fx.boom(c, 'heavy', 1.7, C.red, 1.1);
-    fx.burst(c, 'corona', 31, 420, petal(C.red, C.gold, { life: 3 }));
-    fx.text(c, '8', 25, (_x, y) => glyph(mix(C.gold, C.white, y * 0.5), { life: 3.1, hold: 2.2 }), { n: 420 });
-    fx.say('Walo. Para swerte.');
+  // The dragon of Victoria swims from Kowloon to Central.
+  const D = 4.6; const size = 16 * Math.max(0.62, k); const y0 = c.y + 1;
+  flyDragon(fx, D, (t) => { const u = t / D; return v3(-W * 1.15 + u * W * 1.9, y0 + Math.sin(t * 1.9 + 0.6) * 7 * k, -30 + Math.cos(t * 1.4) * 5); }, { size, length: Math.min(2.2, D * 0.5), scales: [C.red, C.gold], spine: C.gold, belly: C.amber });
+  fx.after(D, () => {
+    const q = v3(Math.min(W * 0.75, Math.max(W * 0.5, W - 24 * k)), y0); const l = v3(-q.x, y0);
+    fx.boom(q, 'heavy', 1.6, C.red, 0.6); fx.say('Swerte! Walang bibitaw.');
+    // It breaks into a pair, because luck comes in twos.
+    for (const o of [q, l]) { fx.burst(o, 'chrysanthemum', 21, 190, petal(C.red, C.gold, { life: 2.6, size: 0.4, trail: 0.6 })); fx.burst(o, 'chrysanthemum', 9, 60, petal(C.gold, C.white, { trail: 0.12 })); }
+    for (let i = 0; i < 5; i++) rays(fx, W * (-0.8 + i * 0.4), 2, 7, 1.2, 34, C.gold, C.ember);
   });
-  fx.after(4.7, () => { fx.boom(c, 'willow', 1.3, C.gold); fx.burst(c, 'willow', 34, 300, willow(C.gold)); fx.crackle(c, 28, 150, C.gold); });
+  fx.after(D + 0.5, () => { const o = v3(0, c.y + 3); fx.audio.boom('willow', 1.3, 0); fx.burst(o, 'chrysanthemum', 27, 190, weep(C.kin, { life: 3.6 })); });
 };
 
 export const WORLD_EFFECTS: Record<string, Effect> = { hanabi, nagaoka, sydney, dubai, london, paris, newyork, hongkong };

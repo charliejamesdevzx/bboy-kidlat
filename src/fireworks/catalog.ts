@@ -1,6 +1,6 @@
 import type { PatternName } from './patterns';
 
-export type Group = 'legend' | 'pinoy' | 'dev' | 'world' | 'secret';
+export type Group = 'legend' | 'pinoy' | 'dev' | 'world' | 'fusion' | 'secret';
 export type Rarity = 'alamat' | 'bigatin' | 'pangmasa' | 'lihim';
 
 export interface FireworkMeta {
@@ -50,15 +50,33 @@ export const FIREWORKS: readonly FireworkMeta[] = [
   f('vibe', 'Vibe Coding Overdrive', 'Vibe Coding', 'dev', 'pangmasa', ['#ff2bd6', '#2bffea'], 'rose', 'Hindi ko alam paano gumana. Huwag mong galawin.', 6),
   f('overflow', 'Stack Overflow Supreme', 'Stack Overflow', 'dev', 'pangmasa', ['#ff8c2e', '#ffd9b0'], 'willow', 'Closed as duplicate of another firework.', 6),
 
-  // Mundo: tributes to famous displays.
-  f('hanabi', 'Hanabi Senpai (Tokyo, Japan)', 'Hanabi Senpai', 'world', 'bigatin', ['#ffc23c', '#ff5b7a'], 'chrysanthemum', 'Perpektong bilog. Pati usok, nakapila.', 8),
-  f('nagaoka', 'Phoenix ng Nagaoka (Niigata, Japan)', 'Nagaoka Phoenix', 'world', 'bigatin', ['#ff8c2e', '#ffd23c'], 'willow', 'Dalawang kilometrong ginto. Bumabangon kahit Lunes.', 9),
-  f('sydney', 'Sydney Harbour, Mate!', 'Sydney, Mate!', 'world', 'bigatin', ['#5bd1ff', '#ff5bd0'], 'palm', 'Nauna na naman silang mag-New Year. Sana all.', 7),
-  f('hongkong', 'Hong Kong Swerte 8', 'HK Swerte 8', 'world', 'bigatin', ['#ff3b30', '#39e07a'], 'saturn', 'May laser, may tore, may pasalubong.', 7),
-  f('dubai', 'Dubai Overtime', 'Dubai Overtime', 'world', 'bigatin', ['#ffd23c', '#9fd8ff'], 'star', 'Burj Khalifa. Kalahati ng nanonood, kabayan.', 7),
-  f('paris', 'Paris, Je T’aime Kita', 'Paris T’aime', 'world', 'bigatin', ['#5b8bff', '#ff4d5e'], 'heart', 'Eiffel Tower. Kamukha ng cell site sa amin.', 7),
-  f('london', 'London Eye Bag', 'London Eye Bag', 'world', 'bigatin', ['#6f7bff', '#ff5bd0'], 'ring', 'Umiikot buong gabi. Parang ikaw, hindi makatulog.', 7),
-  f('newyork', 'Happy New York', 'Happy New York', 'world', 'bigatin', ['#ff4d4d', '#8fb4ff'], 'crossette', 'Isang bola, isang milyong tao, walang CR.', 7),
+  // Mundo: one signature shell for every stop of the World Fireworks Festival. Order follows DEST_IDS.
+  f('nagaoka', 'Phoenix of a Thousand Wishes', 'Thousand Wishes', 'world', 'bigatin', ['#ff8c2e', '#ffd23c'], 'willow', 'Nagaoka, Japan. Bumabangon kahit Lunes.', 9),
+  f('hanabi', 'Hanabi Infinity', 'Hanabi Infinity', 'world', 'bigatin', ['#ffc23c', '#ff5b7a'], 'chrysanthemum', 'Omagari, Japan. Perpektong bilog. Pati usok, nakapila.', 8),
+  f('dubai', 'Crown of the Desert', 'Desert Crown', 'world', 'bigatin', ['#ffd23c', '#9fd8ff'], 'star', 'Dubai, UAE. Kalahati ng nanonood, kabayan.', 7),
+  f('sydney', 'Harbour of Eternity', 'Eternity Harbour', 'world', 'bigatin', ['#5bd1ff', '#ff5bd0'], 'palm', 'Sydney, Australia. Nauna na naman silang mag-New Year. Sana all.', 7),
+  f('singapore', 'Lion City Symphony', 'Lion City', 'world', 'bigatin', ['#2be0d0', '#ffc23c'], 'pixel', 'Singapore. Bawal magkalat, kaya pati kislap nakahanay.', 7),
+  f('london', 'The Midnight Crown', 'Midnight Crown', 'world', 'bigatin', ['#6f7bff', '#ff4d5e'], 'ring', 'London, UK. Umiikot buong gabi. Parang ikaw, hindi makatulog.', 7),
+  f('paris', 'Lumière Éternelle', 'Lumière', 'world', 'bigatin', ['#ffd9a0', '#ff6f9f'], 'heart', 'Paris, France. Kamukha ng cell site sa amin, pero kinikilig ka.', 7),
+  f('hongkong', 'Dragon of Victoria', 'Victoria Dragon', 'world', 'bigatin', ['#ff3b30', '#ffc23c'], 'spiral', 'Hong Kong. Swerte raw. Subukan mo na ring tumaya sa pag-ibig.', 7),
+  f('seoul', 'Seoul Dreamscape', 'Dreamscape', 'world', 'bigatin', ['#ff9fd0', '#8fe8e0'], 'rose', 'Seoul, South Korea. Episode 16 na. Magkakatuluyan ba sila?', 7),
+  f('rio', 'Carnaval Cósmico', 'Carnaval', 'world', 'bigatin', ['#39e07a', '#ffd23c'], 'palm', 'Copacabana, Brazil. Sinulog, pero may samba. Magkakasundo tayo.', 7),
+  f('montreal', 'Aurora Symphony', 'Aurora', 'world', 'bigatin', ['#39e0a0', '#8f6bff'], 'galaxy', 'Montréal, Canada. Malamig sa labas, mainit sa puso, mahal ang remittance.', 8),
+  f('liuyang', 'Celestial Dragon Dynasty', 'Dragon Dynasty', 'world', 'bigatin', ['#ff3b30', '#ffd23c'], 'sun', 'Liuyang, China. Dito ipinanganak ang tatay ng lahat ng paputok.', 8),
+  f('rhine', 'Rhine of Stars', 'Rhine Stars', 'world', 'bigatin', ['#ff8c4a', '#ffd9a0'], 'willow', 'Rhine, Germany. Eksaktong 12:00:00. Walang Filipino time dito.', 7),
+  f('newyork', 'Liberty Supernova', 'Liberty Nova', 'world', 'bigatin', ['#ff4d4d', '#8fb4ff'], 'crossette', 'New York, USA. Isang milyong tao, walang CR.', 7),
+  f('taipei', 'Dragon of the Midnight Tower', 'Midnight Tower', 'world', 'bigatin', ['#ff9a3c', '#4fd0ff'], 'spiral', 'Taipei, Taiwan. Walong palapag ng paputok. Milk tea sa dulo.', 7),
+  f('cebu', 'BBOY KIDLAT — Pride of the Philippines', 'Pride of PH', 'world', 'alamat', ['#2f7bff', '#ffd23c'], 'sun', 'Cebu, Philippines. Bagong taon. Bagong pag-asa. Padayon lang.', 9),
+
+  // Fusions: two places, one new idea.
+  f('hanabisugbo', 'Hanabi ng Sugbo', 'Hanabi ng Sugbo', 'fusion', 'bigatin', ['#ff5b7a', '#ffd23c'], 'chrysanthemum', 'Japan × Pilipinas. Disiplinado, pero may torotot.', 8),
+  f('skyline', 'Skyline Ascension', 'Skyline', 'fusion', 'bigatin', ['#ffd23c', '#2be0d0'], 'star', 'Dubai × Singapore. Lahat pataas. Pati renta.', 7),
+  f('harbour', 'Harbour of Dragons', 'Harbour Dragons', 'fusion', 'bigatin', ['#5bd1ff', '#ff3b30'], 'spiral', 'Sydney × Hong Kong. Dalawang dragon, isang parking.', 8),
+  f('eternal', 'Eternal Love', 'Eternal Love', 'fusion', 'bigatin', ['#ff6f9f', '#c9a0ff'], 'heart', 'Paris × Seoul. Para sa mga umaasa pa rin.', 8),
+  f('fiesta', 'Fiesta Mundial', 'Fiesta Mundial', 'fusion', 'bigatin', ['#39e07a', '#ff3b30'], 'palm', 'Brazil × Pilipinas. Bawal ang nakaupo.', 8),
+  f('aurorahanabi', 'Aurora Hanabi', 'Aurora Hanabi', 'fusion', 'bigatin', ['#39e0a0', '#ff9fd0'], 'galaxy', 'Canada × Japan. Tahimik na tahimik. Tapos, wow.', 8),
+  f('alliance', 'Midnight Alliance', 'Midnight Alliance', 'fusion', 'bigatin', ['#ff4d4d', '#6f7bff'], 'crossette', 'New York × London. Magkaiba ng oras, iisang party.', 8),
+  f('dragonkidlat', 'Dragon ng Kidlat', 'Dragon ng Kidlat', 'fusion', 'bigatin', ['#ff8c2e', '#4f8fff'], 'sun', 'Liuyang × Cebu. Nakalunok ng kidlat. Okay lang siya.', 8),
 
   f('hello', 'Hello World 2027', 'Hello World', 'secret', 'lihim', ['#39e07a', '#ffffff'], 'pixel', 'Dito nagsimula ang lahat.', 5),
   f('konami', 'Konami Celebration', 'Konami', 'secret', 'lihim', ['#ff5bd0', '#ffd23c'], 'star', '+30 lives. Isa lang ang kailangan mo bukas.', 5),

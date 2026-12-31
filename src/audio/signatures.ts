@@ -1,6 +1,7 @@
 /** One short original sting per firework id. */
 import type { Group, ToneOpts } from './synth';
 import { hz } from './synth';
+import { WORLD_SIGNATURES } from './world-signatures';
 
 type Sting = (g: Group, t: number) => void;
 
@@ -424,6 +425,7 @@ export const SIGNATURES: Readonly<Record<string, Sting>> = {
     ([[0, 65], [0.3, 68], [0.4, 70], [0.72, 72], [1.02, 75], [1.12, 77]] as const).forEach(([d, n]) => { brass(g, t + d, n, 0.22, 0.06); brass(g, t + d, n - 5, 0.22, 0.035); });
     for (let i = 0; i < 6; i++) click(g, t + i * 0.2 + (i % 2 ? 0.07 : 0), 7000, 0.12);
   },
+  ...WORLD_SIGNATURES,
   continue(g, t) {
     for (const at of [0, 0.09, 0.17, 0.28, 0.35, 0.47, 1.45, 1.52, 1.6, 1.68, 1.75, 1.83, 1.9]) {
       click(g, t + at, 2200 + Math.random() * 1500, 0.17);

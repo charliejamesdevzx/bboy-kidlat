@@ -25,7 +25,7 @@ test('arrows move the selection and wrap', async ({ page }) => {
   expect(await selected()).toBe('kidlat');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  expect(await selected()).toBe('newyork');
+  expect(await selected()).toBe('dragonkidlat');
 });
 
 test('f starts the finale and Escape leaves it', async ({ page }) => {

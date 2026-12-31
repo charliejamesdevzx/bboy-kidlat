@@ -1,3 +1,5 @@
+import type { ShowId } from '../world/score';
+
 export type BoomKind =
   | 'peony'
   | 'willow'
@@ -18,7 +20,7 @@ export interface AudioLevels {
   muted: boolean;
 }
 
-export type MusicTrack = 'festive' | 'relax' | 'finale';
+export type MusicTrack = 'festive' | 'relax' | 'finale' | ShowId;
 export type UiSound = 'tap' | 'select' | 'unlock' | 'tick' | 'go';
 
 export const FINALE_BPM = 128;

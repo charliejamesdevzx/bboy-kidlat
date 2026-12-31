@@ -13,6 +13,8 @@ import { createForeground, type Foreground } from '../scene/foreground';
 import { FlashLights } from '../scene/lights';
 import { createSky } from '../scene/sky';
 import { createWater } from '../scene/water';
+import type { EnvArt } from '../world/pen';
+import { Venue, type Glow } from '../world/venue';
 import { BURST_Z } from './host';
 import { ParticlePool, STRIDE, type RGB, type Style, type Vec3 } from './particle';
 import { finalFrag, headFrag, headVert, screenVert, smokeFrag, smokeVert, trailFrag, trailVert } from './shaders';
@@ -59,6 +61,8 @@ export class Stage implements World {
   private u: Record<string, IUniform>;
   private trails: ParticlePool;
   private heads: ParticlePool;
+  /** Animated creatures redraw themselves 30 times a second; in a ring of their own they cannot push slower sparks out. */
+  private live: ParticlePool;
   private buffers: { pool: ParticlePool; buf: InstancedInterleavedBuffer; geos: InstancedBufferGeometry[] }[] = [];
   private smokeA: InstancedBufferAttribute;
   private smokeB: InstancedBufferAttribute;
@@ -79,6 +83,11 @@ export class Stage implements World {
   private party = 0;
   private partyGoal = 0;
   private disposers: (() => void)[] = [];
+  private venue: Venue | null = null;
+  private travel: { art: EnvArt | null; solid: boolean } | null = null;
+  private veil = 0;
+  private long = 1;
+  private night = 1;
 
   constructor(readonly canvas: HTMLCanvasElement, tier: Tier, private readonly now: () => number) {
     this.tier = tier;
@@ -88,7 +97,7 @@ export class Stage implements World {
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
     this.renderer.setClearColor(0x02040c, 1);
     this.u = {
-      uTime: { value: 0 }, uReal: { value: 0 }, uDim: { value: 1 }, uDpr: { value: 1 }, uPixel: { value: 0.001 }, uGain: { value: 1 }, uTwinkle: { value: 1 }, uParty: { value: 0 }, uMoon: { value: new Vector3(-0.4, 0.44, -1).normalize() },
+      uTime: { value: 0 }, uReal: { value: 0 }, uDim: { value: 1 }, uDpr: { value: 1 }, uPixel: { value: 0.001 }, uLong: { value: 1 }, uGain: { value: 1 }, uTwinkle: { value: 1 }, uParty: { value: 0 }, uMoon: { value: new Vector3(-0.4, 0.44, -1).normalize() },
       ...this.lights.uniforms,
     };
     this.scene.matrixWorldAutoUpdate = true;
@@ -100,10 +109,12 @@ export class Stage implements World {
 
     this.trails = new ParticlePool(spec.trails);
     this.heads = new ParticlePool(spec.heads);
+    this.live = new ParticlePool(Math.round(spec.heads * 0.18) + 1400);
     const particles = (vert: string, frag: string): ShaderMaterial => new ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: this.u, transparent: true, depthWrite: false, blending: AdditiveBlending });
     const headMat = particles(headVert, headFrag);
     this.attach(this.trails, [[ribbon(spec.segments), particles(trailVert, trailFrag)], [quad(), headMat]]);
     this.attach(this.heads, [[quad(), headMat]]);
+    this.attach(this.live, [[ribbon(1), particles(trailVert, trailFrag)], [quad(), headMat]]);
 
     const sg = quad();
     this.smokeA = new InstancedBufferAttribute(new Float32Array(SMOKE * 4).fill(-1e4), 4);
@@ -115,12 +126,12 @@ export class Stage implements World {
     this.scene.add(smoke);
 
     this.finalPass = new ShaderPass(new ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, uTime: this.u.uReal!, uGlitch: { value: 0 }, uExposure: { value: 1.0 }, uRes: { value: new Vector2() } },
+      uniforms: { tDiffuse: { value: null }, uTime: this.u.uReal!, uGlitch: { value: 0 }, uExposure: { value: 1.0 }, uVeil: { value: 0 }, uRes: { value: new Vector2() } },
       vertexShader: screenVert, fragmentShader: finalFrag, depthTest: false, depthWrite: false,
     }));
     this.makeComposer();
     const lost = (e: Event): void => e.preventDefault();
-    const restored = (): void => { this.trails.clear(); this.heads.clear(); this.makeComposer(); this.resize(); };
+    const restored = (): void => { this.trails.clear(); this.heads.clear(); this.live.clear(); this.makeComposer(); this.resize(); };
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', restored);
     this.disposers.push(() => canvas.removeEventListener('webglcontextlost', lost), () => canvas.removeEventListener('webglcontextrestored', restored));
@@ -153,6 +164,7 @@ export class Stage implements World {
 
   private makeComposer(): void {
     this.composer?.dispose();
+    this.bloomPass?.dispose(); // the composer leaves its passes' buffers alone
     const spec = TIERS[this.tier];
     const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: spec.samples });
     this.composer = new EffectComposer(this.renderer, rt);
@@ -166,11 +178,11 @@ export class Stage implements World {
     this.composer.addPass(this.finalPass);
   }
 
-  get alive(): number { const t = this.now(); return this.trails.countAlive(t) + this.heads.countAlive(t); }
+  get alive(): number { const t = this.now(); return this.trails.countAlive(t) + this.heads.countAlive(t) + this.live.countAlive(t); }
   get stats(): { ms: number; dpr: number; calls: number } { return { ms: this.monitor.avg, dpr: this.renderer.getPixelRatio(), calls: this.renderer.info.render.calls }; }
 
   emit(ox: number, oy: number, oz: number, vx: number, vy: number, vz: number, s: Style, delay = 0): void {
-    ((s.trail ?? 0) > 0 ? this.trails : this.heads).push(ox, oy, oz, vx, vy, vz, s, this.now() + delay);
+    (s.life < 0.1 ? this.live : (s.trail ?? 0) > 0 ? this.trails : this.heads).push(ox, oy, oz, vx, vy, vz, s, this.now() + delay);
   }
 
   flash(p: Vec3, color: RGB, power: number, decay: number): void { this.lights.add(p.x, p.y, p.z, color, power, decay, this.real); }
@@ -237,7 +249,35 @@ export class Stage implements World {
     const dist = HOME.z - BURST_Z;
     this.halfW = dist * t * aspect;
     this.topY = Math.min(HOME.ly + dist * t - 13, portrait ? 65 : 58);
+    this.venue?.fit(this.fitScale);
     this.fg.layout((HOME.z - 38) * t * aspect * 1.02, portrait);
+  }
+
+  private get fitScale(): number { return Math.min(1.12, Math.max(0.68, this.halfW / 58)); }
+
+  setVenue(art: EnvArt | null, solid = true): void {
+    if (!art && !this.venue && !this.travel) return;
+    this.travel = { art, solid };
+  }
+  glow(g: Glow): void { this.venue?.light(this.prefs.reduceFlash ? { ...g, pulse: (g.pulse ?? 0) * 0.25 } : g); }
+  setExposure(trails: number): void { this.long = trails; }
+  setNight(sky: number): void { this.night = sky; }
+
+  /** Dip to black, change the scenery while nobody can see, come back up. */
+  private moveScenery(dt: number): void {
+    if (this.travel && this.veil >= 0.995) {
+      const { art, solid } = this.travel;
+      this.travel = null;
+      if (this.venue) { this.scene.remove(this.venue); this.venue.dispose(); this.venue = null; }
+      if (art) { this.venue = new Venue(art, this.u, this.tier === 'low', solid); this.venue.fit(this.fitScale); this.scene.add(this.venue); }
+      const home = !art || !solid;
+      this.city.visible = home; this.fg.group.visible = home;
+    }
+    this.veil = Math.max(0, Math.min(1, this.veil + (this.travel ? dt * 2.4 : -dt * 1.5)));
+    this.finalPass.uniforms.uVeil!.value = this.veil * this.veil * (3 - 2 * this.veil);
+    this.venue?.update(dt, this.prefs.reduceMotion);
+    this.u.uDim!.value += (this.night - this.u.uDim!.value) * Math.min(1, dt * 1.6);
+    this.u.uLong!.value += (this.long - this.u.uLong!.value) * Math.min(1, dt * 3);
   }
 
   shot(pose: Pose, seconds: number): void {
@@ -262,6 +302,8 @@ export class Stage implements World {
   }
 
   frame(realDt: number, simDt: number): void {
+    // Before drawing: resizing a canvas wipes it, and a wiped frame is a black blink.
+    if (this.auto && this.monitor.push(realDt * 1000)) this.stepDown();
     this.frameNo++;
     this.real += realDt;
     this.u.uReal!.value = this.real;
@@ -270,6 +312,7 @@ export class Stage implements World {
     this.u.uParty!.value = this.party;
     this.lights.update(simDt);
     this.moveCamera(realDt);
+    this.moveScenery(realDt);
     this.finalPass.uniforms.uGlitch!.value = this.real < this.glitchEnd ? this.glitchAmt : 0;
     const t = this.now();
     for (const { pool, buf, geos } of this.buffers) {
@@ -282,7 +325,6 @@ export class Stage implements World {
       }
     }
     this.composer.render(realDt);
-    if (this.auto && this.monitor.push(realDt * 1000)) this.stepDown();
   }
 
   toWorld(cx: number, cy: number): Vec3 {
@@ -306,11 +348,12 @@ export class Stage implements World {
     return out;
   }
 
-  clear(): void { this.trails.clear(); this.heads.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
+  clear(): void { this.trails.clear(); this.heads.clear(); this.live.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
 
   dispose(): void {
+    this.venue?.dispose();
     this.disposers.forEach((d) => d());
     this.scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); } });
-    this.water.dispose(); this.composer.dispose(); this.renderer.dispose();
+    this.water.dispose(); this.composer.dispose(); this.bloomPass.dispose(); this.renderer.dispose();
   }
 }

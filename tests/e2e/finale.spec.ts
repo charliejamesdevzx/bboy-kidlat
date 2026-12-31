@@ -31,9 +31,9 @@ test('finale plays to the end and can be replayed', async ({ page }) => {
   await expect(page.locator('.hud')).not.toHaveClass(/off/);
 });
 
-test('World Tour starts from the menu, can be skipped, and replays itself', async ({ page }) => {
+test('the express World Tour starts from the menu, can be skipped, and replays itself', async ({ page }) => {
   await start(page);
-  const tour = () => page.locator('.panel .item', { hasText: 'World Tour' }).click();
+  const tour = async () => { await page.locator('.panel .item', { hasText: 'World Tour' }).click(); await page.locator('#express').click(); };
   await page.locator('.tools button').last().click();
   await tour();
   expect(await mode(page)).toBe('finale');
@@ -45,7 +45,6 @@ test('World Tour starts from the menu, can be skipped, and replays itself', asyn
   await expect(page.locator('.end h2')).toBeVisible();
   expect(await fired(page)).toEqual(expect.arrayContaining(['hanabi', 'nagaoka', 'sydney', 'hongkong', 'dubai', 'paris', 'london', 'newyork']));
   const won = await page.evaluate(() => window.kidlat.store.data.achievements);
-  expect(won).toContain('world');
   expect(won).not.toContain('finale');
   await page.locator('.end button').nth(1).click();
   await advance(page, 3);

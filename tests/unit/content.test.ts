@@ -33,8 +33,8 @@ describe('catalogue', () => {
     expect(FIREWORKS.map((f) => f.name)).toContain(name);
   });
 
-  it('matches the counts promised in the page text (33 public, 6 hidden)', () => {
-    expect(PUBLIC_FIREWORKS).toHaveLength(33);
+  it('matches the counts promised in the page text (49 public, 6 hidden)', () => {
+    expect(PUBLIC_FIREWORKS).toHaveLength(49);
     expect(SECRETS).toHaveLength(6);
   });
 

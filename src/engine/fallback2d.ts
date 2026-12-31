@@ -1,6 +1,8 @@
 import { BURST_Z } from './host';
 import { ParticlePool, STRIDE, positionAt, type RGB, type Style, type Vec3 } from './particle';
 import { createRng } from './rng';
+import { paint } from '../world/venue-paint';
+import type { EnvArt } from '../world/pen';
 import { HOME, type Tier, type VisualPrefs, type World } from './world';
 
 const CAP = 2600;
@@ -17,8 +19,9 @@ export class Fallback2D implements World {
   private g: CanvasRenderingContext2D;
   private pool = new ParticlePool(CAP);
   private bg: HTMLCanvasElement | null = null;
+  private art: EnvArt | null = null;
   private w = 1; private h = 1; private f = 1;
-  private glow = 0; private glowCol: RGB = [0, 0, 0]; private strength = 1;
+  private haze = 0; private glowCol: RGB = [0, 0, 0]; private strength = 1;
   private readonly pitch = Math.atan2(HOME.ly - HOME.y, HOME.z - HOME.lz);
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly now: () => number) {
@@ -29,12 +32,16 @@ export class Fallback2D implements World {
   get alive(): number { return this.pool.countAlive(this.now()); }
 
   emit(ox: number, oy: number, oz: number, vx: number, vy: number, vz: number, s: Style, delay = 0): void { this.pool.push(ox, oy, oz, vx, vy, vz, s, this.now() + delay); }
-  flash(_p: Vec3, c: RGB, power: number): void { this.glow = Math.min(0.5, Math.max(this.glow, power * 0.22 * this.strength)); this.glowCol = c; }
+  flash(_p: Vec3, c: RGB, power: number): void { this.haze = Math.min(0.5, Math.max(this.haze, power * 0.22 * this.strength)); this.glowCol = c; }
   smoke(): void { /* left out on the light renderer */ }
   shake(): void { /* no camera here */ }
   glitch(): void { /* no post-processing here */ }
   shot(): void { /* fixed camera */ }
   setParty(): void { /* no bridge lights here */ }
+  setVenue(art: EnvArt | null): void { this.art = art; this.bg = this.paintBackdrop(); }
+  glow(): void { /* windows stay as painted */ }
+  setNight(): void { /* the backdrop is painted once */ }
+  setExposure(): void { /* trails are fixed here */ }
   setQuality(): void { /* one level */ }
   setPrefs(p: VisualPrefs): void { this.density = 0.32 * p.density; this.strength = p.reduceFlash ? 0.25 : 1; }
 
@@ -69,7 +76,8 @@ export class Fallback2D implements World {
     g.fillStyle = '#0e1330'; g.beginPath(); g.moveTo(0, hy);
     for (let x = 0; x <= this.w; x += 8) g.lineTo(x, hy - this.h * (0.09 + 0.035 * Math.sin(x * 0.008) + 0.02 * Math.sin(x * 0.021)));
     g.lineTo(this.w, hy); g.fill();
-    for (let x = 0; x < this.w;) {
+    if (this.art) this.paintVenue(g, this.art);
+    else for (let x = 0; x < this.w;) {
       const bw = 14 + r() * 26; const bh = this.h * (0.03 + r() ** 2 * 0.17);
       g.fillStyle = '#080c20'; g.fillRect(x, hy - bh, bw, bh);
       for (let y = hy - bh + 4; y < hy - 4; y += 6) for (let q = x + 3; q < x + bw - 3; q += 5) if (r() > 0.6) { g.fillStyle = r() > 0.2 ? 'rgba(255,190,100,.75)' : 'rgba(160,200,255,.75)'; g.fillRect(q, y, 2, 3); }
@@ -80,13 +88,27 @@ export class Fallback2D implements World {
     return c;
   }
 
+  /** Turns the skyline map into plain colour once; the light renderer has no shaders to do it live. */
+  private paintVenue(g: CanvasRenderingContext2D, art: EnvArt): void {
+    const k = Math.min(1.12, Math.max(0.68, this.halfW / 58));
+    for (const [draw, half, high, z, s] of [[(p: Parameters<EnvArt['far']>[0]) => art.far(p), 220, 55, -165, 1], [(p: Parameters<EnvArt['near']>[0]) => art.near(p), 64, 64, BURST_Z, k]] as const) {
+      const c = paint(draw, 1024, (1024 * high) / (2 * half), half, high, z === BURST_Z ? 11 : 12);
+      const q = c.getContext('2d'); if (!q) return;
+      const im = q.getImageData(0, 0, c.width, c.height); const d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const r = d[i]!; const w = d[i + 1]!; const n = d[i + 2]!; d[i] = Math.min(255, 12 + r * 0.12 + w * 0.9 + n * 0.5); d[i + 1] = Math.min(255, 14 + r * 0.13 + w * 0.65 + n * 0.62); d[i + 2] = Math.min(255, 30 + r * 0.2 + w * 0.35 + n * 0.9); }
+      q.putImageData(im, 0, 0);
+      const [x0, y0] = this.project(-half * s, high * s, z); const [x1, y1] = this.project(half * s, 0, z);
+      g.drawImage(c, x0, y0, x1 - x0, y1 - y0);
+    }
+  }
+
   frame(_real: number, dt: number): void {
     const g = this.g; const now = this.now(); const d = this.pool.data;
     g.globalCompositeOperation = 'source-over';
     if (this.bg) g.drawImage(this.bg, 0, 0);
     g.globalCompositeOperation = 'lighter';
-    this.glow *= Math.exp(-dt * 2.4);
-    if (this.glow > 0.01) { g.fillStyle = css(this.glowCol[0] * 0.3, this.glowCol[1] * 0.3, this.glowCol[2] * 0.3, this.glow); g.fillRect(0, 0, this.w, this.h); }
+    this.haze *= Math.exp(-dt * 2.4);
+    if (this.haze > 0.01) { g.fillStyle = css(this.glowCol[0] * 0.3, this.glowCol[1] * 0.3, this.glowCol[2] * 0.3, this.haze); g.fillRect(0, 0, this.w, this.h); }
     const a: Vec3 = { x: 0, y: 0, z: 0 }; const b: Vec3 = { x: 0, y: 0, z: 0 };
     const hy = this.project(0, 0, BURST_Z)[1];
     for (let i = 0; i < this.pool.used; i++) {
@@ -114,6 +136,6 @@ export class Fallback2D implements World {
   }
   hitsMoon(cx: number, cy: number): boolean { return Math.hypot(cx - this.w * 0.22, cy - this.h * 0.2) < 34; }
   capture(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; c.getContext('2d')!.drawImage(this.canvas, 0, 0); return c; }
-  clear(): void { this.pool.clear(); this.glow = 0; }
+  clear(): void { this.pool.clear(); this.haze = 0; }
   dispose(): void { this.clear(); }
 }

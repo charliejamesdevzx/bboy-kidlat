@@ -1,5 +1,7 @@
 import type { FxHost } from './host';
 import type { Vec3 } from './particle';
+import type { EnvArt } from '../world/pen';
+import type { Glow } from '../world/venue';
 
 export type Tier = 'low' | 'medium' | 'high';
 export type QualityPref = 'auto' | Tier;
@@ -20,6 +22,14 @@ export interface World extends FxHost {
   /** Ease the camera to a pose over roughly `seconds`. */
   shot(pose: Pose, seconds: number): void;
   setParty(amount: number): void;
+  /** Travel: swap Cebu for a destination (or, with `solid` false, draw its landmark in light over Cebu). null goes home. */
+  setVenue(art: EnvArt | null, solid?: boolean): void;
+  /** Architectural lighting of the current destination. */
+  glow(g: Glow): void;
+  /** 1 = Cebu's bright holiday sky, lower = the dark a big show wants behind it. */
+  setNight(sky: number): void;
+  /** Trail length multiplier, for long-exposure photographs. */
+  setExposure(trails: number): void;
   frame(realDt: number, simDt: number): void;
   toWorld(clientX: number, clientY: number): Vec3;
   /** Is this screen point on the moon? */

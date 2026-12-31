@@ -11,6 +11,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'finale', name: 'Grand Finale Master', how: { en: 'Watch the Grand Finale to the last spark', fil: 'Tapusin ang Grand Finale hanggang huling kislap', ceb: 'Humana ang Grand Finale hangtod sa kataposang aligato' } },
   { id: 'artist', name: 'Fireworks Artist', how: { en: 'Save a firework of your own', fil: 'Mag-save ng sariling paputok', ceb: 'Pag-save og kaugalingong pabuto' } },
   { id: 'world', name: 'World Tourist', how: { en: 'See every Mundo firework. No visa needed.', fil: 'Makita lahat ng Mundo. Hindi kailangan ng visa.', ceb: 'Makita ang tanang Mundo. Dili kinahanglan og visa.' } },
+  { id: 'passport', name: 'OFW: Overseas Fireworks Watcher', how: { en: 'Fill the passport: watch all 16 performances to the end', fil: 'Punuin ang pasaporte: tapusin ang 16 na palabas', ceb: 'Pun-a ang pasaporte: humana ang 16 ka pasundayag' } },
+  { id: 'onesky', name: 'One Sky, One World', how: { en: 'Watch One Sky, One World to the last lantern', fil: 'Tapusin ang One Sky, One World hanggang huling parol', ceb: 'Humana ang One Sky, One World hangtod sa kataposang parol' } },
   { id: 'secret', name: 'Tsismoso', how: { en: 'Find a secret firework', fil: 'Makahanap ng lihim na paputok', ceb: 'Makakita og tinago nga pabuto' } },
   { id: 'ny', name: 'New Year 2027', how: { en: 'Finish a countdown', fil: 'Tapusin ang countdown', ceb: 'Humana ang countdown' } },
 ];

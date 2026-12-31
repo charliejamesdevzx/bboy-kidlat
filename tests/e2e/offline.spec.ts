@@ -14,6 +14,9 @@ test('reloads and plays offline after the first visit', async ({ page, context, 
   await page.locator('#go').click();
   await advance(page, 3);
   expect(await page.evaluate(() => window.kidlat.mode)).toBe('play');
+  // The festival chunk loads on demand, so it must already be in the cache.
+  await page.locator('#mundo').click();
+  await expect(page.locator('.ticket')).toHaveCount(16);
   expect(problems.failed).toEqual([]);
   expect(problems.console).toEqual([]);
   await context.setOffline(false);

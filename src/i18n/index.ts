@@ -10,7 +10,7 @@ const T = {
   finale: ['Grand Finale', 'Grand Finale', 'Grand Finale'],
   finaleSub: ['45 seconds. Sound on.', '45 segundo. Lakasan ang tunog.', '45 segundos. Kusga ang tingog.'],
   tour: ['World Tour', 'World Tour', 'World Tour'],
-  tourSub: ['Japan, Sydney, Paris and more, then home', 'Japan, Sydney, Paris, tapos uwi na', 'Japan, Sydney, Paris, dayon pauli na'],
+  tourSub: ['16 cities, 16 performances, one passport', '16 na lungsod, 16 na palabas, isang pasaporte', '16 ka siyudad, 16 ka pasundayag, usa ka pasaporte'],
   skip: ['Skip', 'Laktawan', 'Laktawi'],
   replay: ['Watch again', 'Ulitin', 'Usba'],
   hint: ['Tap the sky. Drag to aim. Hold for rapid fire.', 'I-tap ang langit. I-drag para umasinta. Pindutin nang matagal para sunod-sunod.', 'I-tap ang langit. I-drag para mopunting. Dugaya og pislit para sunod-sunod.'],
@@ -50,6 +50,19 @@ const T = {
   reduceFlash: ['Gentler flashes', 'Bawas-kislap', 'Hinay nga kidlap'], reduceMotion: ['Less motion', 'Bawas-galaw', 'Gamay nga lihok'], shake: ['Camera shake', 'Yanig ng camera', 'Uyog sa camera'], bloom: ['Glow effect', 'Glow effect', 'Glow effect'], amount: ['Particle amount', 'Dami ng kislap', 'Kadaghanon sa aligato'],
   won: ['Achievement', 'Parangal', 'Pasidungog'], finaleEnd: ['That was for you.', 'Para sa ’yo ’yon.', 'Para nimo to.'], keepPlaying: ['Keep playing', 'Maglaro pa', 'Dula pa'],
   lite: ['Your browser has no WebGL, so this is the light version.', 'Walang WebGL ang browser mo, kaya magaan na bersyon ito.', 'Walay WebGL imong browser, busa gaan nga bersyon ni.'], photoSaved: ['Photo saved', 'Na-save ang litrato', 'Na-save ang litrato'], exitRelax: ['Tap anywhere to return', 'I-tap para bumalik', 'I-tap para mobalik'],
+  festival: ['Festival', 'Festival', 'Festival'], express: ['Express', 'Express', 'Express'], complete: ['Complete', 'Kumpleto', 'Kompleto'],
+  expressSub: ['Signature shells only', 'Mga pambato lang', 'Mga pambato lang'], festivalSub: ['Five cities', 'Limang lungsod', 'Lima ka siyudad'], completeSub: ['All 16, then One Sky', 'Lahat ng 16, tapos One Sky', 'Tanang 16, dayon One Sky'],
+  oneskySub: ['The ultimate finale.', 'Ang pinakahuling finale.', 'Ang kinatumyang finale.'],
+  where: ['Where to watch', 'Saan manonood', 'Asa motan-aw'], abroad: ['Travel there', 'Lumipad doon', 'Molupad didto'], overCebu: ['Over Cebu', 'Sa langit ng Cebu', 'Sa langit sa Cebu'],
+  passport: ['Passport', 'Pasaporte', 'Pasaporte'], passportHelp: ['Watch a performance to the end to get its stamp.', 'Tapusin ang palabas para matatakan.', 'Humana ang pasundayag aron matatakan.'],
+  watch: ['Watch the show', 'Panoorin', 'Tan-awa'], justOne: ['Just the firework', 'Isang putok lang', 'Usa ra ka buto'], addShow: ['Add to my show', 'Idagdag sa show ko', 'Idugang sa akong show'], showFull: ['Your show is full', 'Puno na ang show mo', 'Puno na imong show'],
+  fave: ['Favourite', 'Paborito', 'Paborito'], museum: ['Museum', 'Museo', 'Museyo'], museumHelp: ['The show above is our own invention. These are facts about the real event:', 'Gawa-gawa namin ang palabas sa itaas. Ito ang totoo tungkol sa tunay na okasyon:', 'Binuhat ra namo ang pasundayag sa ibabaw. Kini ang tinuod bahin sa tinuod nga okasyon:'],
+  source: ['Source', 'Pinagkunan', 'Gigikanan'], inspired: ['Inspired by', 'Hango sa', 'Gikan sa'], nextPlace: ['Next destination', 'Susunod na lugar', 'Sunod nga lugar'],
+  fusion: ['Fusion', 'Fusion', 'Fusion'], fusionHelp: ['Two places, one new firework.', 'Dalawang lugar, isang bagong paputok.', 'Duha ka lugar, usa ka bag-ong pabuto.'],
+  nextStop: ['Next', 'Susunod', 'Sunod'], endTrip: ['Go home', 'Uwi na', 'Pauli na'], explore: ['Pick another place', 'Pumili ng ibang lugar', 'Pagpili og laing lugar'], offline: ['Could not load this part. Connect once and try again.', 'Hindi ma-load ito. Kumonekta muna, tapos subukan ulit.', 'Dili ma-load ni. Pagkonektar una, dayon sulayi pag-usab.'],
+  studio: ['Photo Mode', 'Photo Mode', 'Photo Mode'], studioSub: ['Freeze, change the angle, long exposure', 'I-freeze, ibahin ang anggulo, long exposure', 'I-freeze, usba ang anggulo, long exposure'], freeze: ['Freeze', 'I-freeze', 'I-freeze'], angle: ['Angle', 'Anggulo', 'Anggulo'], longExp: ['Long exposure', 'Long exposure', 'Long exposure'], hideUi: ['Hide buttons', 'Itago ang pindutan', 'Tagoi ang pislitanan'], done: ['Done', 'Tapos na', 'Human na'],
+  quiet: ['Quiet celebration', 'Tahimik na selebrasyon', 'Hilom nga selebrasyon'], quietHelp: ['Softer sound, gentler light, no shaking. Good for babies, pets and tired hearts.', 'Mahinang tunog, banayad na ilaw, walang yanig. Para sa baby, sa alaga, at sa pagod na puso.', 'Hinay nga tingog, humok nga suga, walay uyog. Para sa bata, sa binuhi, ug sa kapoy nga kasingkasing.'],
+  theme: ['Place', 'Lugar', 'Lugar'], tray: ['Show or hide the fireworks', 'Ipakita o itago ang mga paputok', 'Ipakita o tagoi ang mga pabuto'],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type Key = keyof typeof T;

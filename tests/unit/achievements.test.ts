@@ -28,7 +28,7 @@ describe('achievements', () => {
   });
 
   it('World Tourist needs every Mundo firework', () => {
-    expect(world).toHaveLength(8);
+    expect(world).toHaveLength(16);
     expect(get(world.slice(1))).not.toContain('world');
     expect(get(world)).toContain('world');
   });

@@ -7,6 +7,8 @@ export interface TrackDef {
   bpm: number;
   /** Total 16th steps; omitted means loop forever. */
   steps?: number;
+  /** Volume trim, so tracks are equally loud. */
+  level?: number;
   play(g: Group, step: number, t: number, sixteenth: number): void;
 }
 
@@ -181,4 +183,5 @@ const finale: TrackDef = {
   },
 };
 
-export const TRACKS: Record<MusicTrack, TrackDef> = { festive, relax, finale };
+/** Festival tracks join when their chunk loads. */
+export const TRACKS: Partial<Record<MusicTrack, TrackDef>> = { festive, relax, finale };

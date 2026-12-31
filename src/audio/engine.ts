@@ -199,11 +199,13 @@ export class AudioEngine {
   startMusic(track: MusicTrack): number {
     return safe(() => {
       if (!Object.prototype.hasOwnProperty.call(TRACKS, track)) return 0;
-      // The finale is cut to the visuals, so it is never queued for later.
-      this.wantTrack = track === 'finale' ? null : track;
+      // Scored tracks are cut to the visuals, so they are never queued for later.
+      const def = TRACKS[track]!;
+      const scored = def.steps !== undefined;
+      this.wantTrack = scored ? null : track;
       const g = this.graph;
       if (!g) return 0;
-      if (this.playing?.def === TRACKS[track] && track !== 'finale') {
+      if (this.playing?.def === def && !scored) {
         return Math.max(0, this.playing.next - g.ctx.currentTime);
       }
       this.fadeOutTrack(0.8);
@@ -211,10 +213,10 @@ export class AudioEngine {
       const t = g.ctx.currentTime;
       const gain = g.ctx.createGain();
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + (track === 'finale' ? delay : 0.9));
+      gain.gain.linearRampToValueAtTime(def.level ?? 1, t + (scored ? delay : 0.9));
       gain.connect(g.music);
       this.playing = {
-        def: TRACKS[track],
+        def,
         group: new Group(g.ctx, gain, g.bank),
         gain,
         step: 0,
@@ -225,6 +227,8 @@ export class AudioEngine {
       return delay;
     }, 0);
   }
+
+  addTracks(more: Partial<Record<MusicTrack, TrackDef>>): void { Object.assign(TRACKS, more); }
 
   stopMusic(fade = 0.8): void {
     safe(() => {

@@ -1,10 +1,12 @@
 import { KIND, type RGB, type Vec3 } from '../engine/particle';
 import { pick } from '../engine/rng';
 import { C, hue, mix, scale } from './palette';
+import { flyDragon } from './creatures';
 import { glit, glyph, petal, willow } from './looks';
 import { PATTERN_NAMES } from './patterns';
 import { shapePoints, textPoints } from './shapes';
 import { v3, type Fx } from './fx';
+import { FESTIVAL_EFFECTS } from './festival';
 import { WORLD_EFFECTS } from './world';
 
 export type Effect = (fx: Fx, p: Vec3) => void;
@@ -137,44 +139,8 @@ const dragon: Effect = (fx, p) => {
   const T = 6.4;
   fx.audio.signature('dragon', -0.8);
   const y0 = Math.min(p.y, fx.topY - 12 * k);
-  const path = (t: number): Vec3 => { const u = t / T; return v3(-W * 1.25 + u * W * 2.15, y0 + Math.sin(t * 1.75) * 9 * k + Math.sin(t * 0.8 + 1) * 3 * k, -30 + Math.cos(t * 1.3) * 6); };
-  const head = shapePoints('dragonHead', fx.count(300));
-  const size = 17 * k;
-  const len = Math.min(2.7, (W * 1.35) / ((W * 2.15) / T));
-  fx.animate(T, 30, (t) => {
-    const c = path(t);
-    const n = path(t + 0.05);
-    const a = Math.atan2(n.y - c.y, n.x - c.x) * 0.8;
-    const cs = Math.cos(a); const sn = Math.sin(a);
-    for (let i = 0; i < head.count; i++) {
-      const x = head.pts[i * 2]! * size; const y = head.pts[i * 2 + 1]! * size;
-      fx.host.emit(c.x + x * cs - y * sn, c.y + x * sn + y * cs, c.z, 0, 0, 0, { life: 0.085, size: 0.36, a: y > size * 0.12 ? C.red : C.gold, drag: 1 });
-    }
-    // Body: a tube of scales with a mane, following the head's exact path.
-    const seg = Math.round(74 * Math.max(0.6, fx.host.density));
-    for (let j = 1; j < seg; j++) {
-      const u = j / seg;
-      const tt = t - 0.14 - u * len;
-      const b = path(tt); const b2 = path(tt + 0.04);
-      const l = Math.hypot(b2.x - b.x, b2.y - b.y) || 1;
-      const nx = -(b2.y - b.y) / l; const ny = (b2.x - b.x) / l;
-      const r = 3.7 * k * (1 - u) ** 0.55 * Math.min(1, 0.62 + u * 3);
-      const band = Math.sin(j * 1.25 - t * 5);
-      for (let q = -2; q <= 2; q++) {
-        const f = q / 2;
-        const col = q === 2 ? C.red : q === -2 ? C.amber : mix(C.gold, C.green, band * 0.5 + 0.5);
-        fx.host.emit(b.x + nx * r * f, b.y + ny * r * f, b.z, 0, 0, 0, { life: 0.085, size: 0.42 * (1 - u * 0.5), a: scale(col, 0.8), drag: 1 });
-      }
-      if (j % 4 === 0) fx.line(v3(b.x + nx * r, b.y + ny * r, b.z), v3(b.x + nx * r * 1.9 - ny * -1.4, b.y + ny * r * 1.9 - nx * 1.4, b.z), { life: 0.085, size: 0.3, a: C.amber });
-      if (j % 9 === 0 && fx.rng() < 0.5) fx.host.emit(b.x, b.y, b.z, fx.r(-2, 2), fx.r(-4, 0), 0, { life: 1.4, size: 0.3, a: C.gold, b: C.ember, gravity: 4, twinkle: 0.9, trail: 0.15 });
-    }
-    // Fire breath
-    if (t > 2.2) for (let i = 0; i < fx.count(16); i++) {
-      const sp = fx.r(24, 52) * k; const aa = a - 0.12 + fx.r(-0.2, 0.2);
-      fx.host.emit(c.x + size * 0.46 * cs, c.y + size * 0.46 * sn - 0.5, c.z, Math.cos(aa) * sp, Math.sin(aa) * sp, 0, { life: 0.8, lifeVar: 0.4, size: 0.5, a: scale(C.amber, 0.5), b: C.red, trail: 0.13, drag: 2.2, gravity: -5 });
-    }
-    if (Math.round(t * 30) % 14 === 0) fx.host.flash(c, C.amber, 0.45, 2);
-  });
+  flyDragon(fx, T, (t) => { const u = t / T; return v3(-W * 1.25 + u * W * 2.15, y0 + Math.sin(t * 1.75) * 9 * k + Math.sin(t * 0.8 + 1) * 3 * k, -30 + Math.cos(t * 1.3) * 6); },
+    { size: 17 * k, length: Math.min(2.7, (W * 1.35) / ((W * 2.15) / T)), fireFrom: 2.2 });
   fx.after(2.2, () => fx.audio.boom('willow', 1.1, 0));
   fx.after(T - 0.2, () => { const e = v3(W * 0.62, y0); fx.boom(e, 'heavy', 1.6, C.red); fx.burst(e, 'chrysanthemum', 26, 340, petal(C.gold, C.red)); fx.crackle(e, 20, 120, C.gold); });
 };
@@ -613,5 +579,6 @@ const cont: Effect = (fx, p) => {
 export const EFFECTS: Record<string, Effect> = {
   kidlat, opus, sonnet, bisaya, pambansang, dragon, breaker, marites, sahod, tita, lechon, utang, judgemental, balikbayan, sanaall, chairman,
   gitpush, friday, works, merge, notfound, bug, npm, vibe, overflow, hello, konami, secret, rice, commit, continue: cont,
+  ...FESTIVAL_EFFECTS,
   ...WORLD_EFFECTS,
 };

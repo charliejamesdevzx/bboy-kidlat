@@ -12,7 +12,7 @@ const controls = (page: Page, scope: string) =>
       const target = el.matches('input[type="checkbox"]') ? el.closest('label')! : el;
       const r = target.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
-      out.push({ name: `${el.tagName.toLowerCase()}.${el.className}[${(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 30)}]`, x: r.x, y: r.y, w: r.width, h: r.height, scrolls: !!el.closest('.tray, .panel') });
+      out.push({ name: `${el.tagName.toLowerCase()}.${el.className}[${(el.getAttribute('aria-label') ?? el.textContent ?? '').slice(0, 30)}]`, x: r.x, y: r.y, w: r.width, h: r.height, scrolls: !!el.closest('.tray, .chips, .panel') });
     }
     return out;
   }, scope);
@@ -44,7 +44,8 @@ for (const [width, height] of SIZES) {
       const covered = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.top button, .bar button')]
           .filter((el) => el.offsetWidth)
-          .filter((el) => { const r = el.getBoundingClientRect(); return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })
+          // The filter row scrolls sideways: each filter must be reachable by scrolling to it.
+          .filter((el) => { if (el.closest('.chips')) el.scrollIntoView({ inline: 'center', block: 'nearest' }); const r = el.getBoundingClientRect(); return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })
           .map((el) => el.getAttribute('aria-label') ?? el.textContent),
       );
       expect(covered).toEqual([]);

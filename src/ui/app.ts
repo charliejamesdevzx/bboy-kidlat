@@ -13,6 +13,8 @@ import { startFinale } from '../modes/finale';
 import { startTour } from '../modes/tour';
 import { LIMITS, cleanText, decodeShared, encodeShared, type Greeting, type Shared, type ShowConfig } from '../share/codec';
 import type { Store } from '../storage/store';
+import type * as Fest from '../world/festival';
+import type { DestId, ShowId } from '../world/score';
 import { download, h, icon, share } from './dom';
 import { greetingCard } from './greeting';
 import { panel, type PanelId } from './panels';
@@ -21,7 +23,7 @@ import { sachet } from './sachet';
 type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax';
 const SHUFFLE = 'shuffle';
 /** What "Bahala na" serves first: the funniest and prettiest, alternating. */
-const PLAYLIST = ['opus', 'sahod', 'hanabi', 'bisaya', 'marites', 'paris', 'gitpush', 'lechon', 'nagaoka', 'kidlat', 'tita', 'sydney', 'friday', 'sanaall', 'dragon', 'works', 'london', 'balikbayan', 'pambansang', 'dubai', 'utang', 'notfound', 'newyork', 'chairman', 'npm', 'hongkong', 'judgemental', 'vibe', 'bug', 'sonnet', 'merge', 'overflow', 'breaker'];
+const PLAYLIST = ['opus', 'sahod', 'hanabi', 'bisaya', 'marites', 'paris', 'gitpush', 'lechon', 'nagaoka', 'kidlat', 'tita', 'sydney', 'friday', 'sanaall', 'dragon', 'works', 'london', 'balikbayan', 'pambansang', 'dubai', 'utang', 'notfound', 'newyork', 'chairman', 'npm', 'hongkong', 'judgemental', 'cebu', 'vibe', 'rio', 'bug', 'eternal', 'sonnet', 'singapore', 'merge', 'hanabisugbo', 'overflow', 'seoul', 'breaker', 'montreal', 'liuyang', 'dragonkidlat', 'taipei', 'fiesta', 'rhine', 'harbour', 'skyline', 'aurorahanabi', 'alliance'];
 const KONAMI = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
 const SPELLS: Record<string, string> = { hello: 'hello', rice: 'rice', kanin: 'rice', bboy: 'secret', commit: 'commit', continue: 'continue', konami: 'konami' };
 
@@ -34,6 +36,14 @@ export class App {
   selected = SHUFFLE;
   brush = 'kidlat';
   greeting: Greeting = { to: '', from: '', message: '' };
+  /** World Festival: the module (loaded on demand), the open destination, the greeting card's place. */
+  fest: typeof Fest | null = null;
+  place: DestId = 'nagaoka';
+  theme: DestId | '' = '';
+  private trip: { ids: readonly ShowId[]; at: number } | null = null;
+  private frozen = false;
+  private slim = false;
+  private angle = 0;
   paused = false;
   slow = false;
   auto = false;
@@ -43,7 +53,7 @@ export class App {
   private counts: Record<string, number> = {};
   private group: Group | 'all' = 'all';
   private finaleGroup = 0;
-  private big: 'finale' | 'tour' = 'finale';
+  private big: 'finale' | 'tour' | readonly ShowId[] = 'finale';
   private last = 0;
   private raf = 0;
   private skipFrame = false;
@@ -74,7 +84,7 @@ export class App {
     this.aim.setAttribute('class', 'aim');
     this.ui.append(this.hud, this.caption, this.intro, this.overlay, this.panelHost, this.toastEl, this.aim);
     this.director.onCaption = (m) => this.showCaption(m.name, m.line, 3.4);
-    this.director.onSay = (x) => { if (this.mode === 'play') this.showCaption(null, x, 3); };
+    this.director.onSay = (x) => { if (this.mode === 'play' || this.trip) this.showCaption(null, x, 3.2); };
     this.director.onFired = (id) => this.record(id);
   }
 
@@ -104,7 +114,7 @@ export class App {
     if (this.paused) return;
     const goal = this.mode === 'finale' || this.mode === 'count' ? 1 : this.slow ? 0.28 : 1;
     this.speed += (goal - this.speed) * Math.min(1, dt * 5);
-    const sim = dt * this.speed;
+    const sim = this.frozen ? 0 : dt * this.speed;
     this.director.clock.advance(sim);
     this.autoFire();
     this.world.frame(dt, sim);
@@ -115,7 +125,7 @@ export class App {
     if (now < this.nextAuto) return;
     if (this.mode === 'intro') { this.nextAuto = now + 1.5; this.softBurst(true); }
     else if (this.mode === 'relax') { this.nextAuto = now + 2.6 + Math.random() * 2; this.softBurst(false); }
-    else if (this.mode === 'play' && this.auto && !this.panelId) { const id = this.nextId(); this.director.fire(id, null); this.nextAuto = now + Math.max(1.7, (byId(id)?.secs ?? 4) * 0.7); this.lastAction = performance.now(); }
+    else if (this.mode === 'play' && this.auto && !this.panelId && !this.frozen) { const id = this.nextId(); this.director.fire(id, null); this.nextAuto = now + Math.max(1.7, (byId(id)?.secs ?? 4) * 0.7); this.lastAction = performance.now(); }
   }
 
   /** Quiet unnamed fireworks for the title screen and Relax. */
@@ -175,7 +185,9 @@ export class App {
     this.director.fire('kidlat', c, { from: 0 });
     for (const s of [-1, 1]) clock.after(0.25, () => fx.rise(v3(s * fx.halfW * 0.5, 0.5), v3(s * fx.halfW * 0.62, fx.topY - 14), 0.95, C.gold, () => { const p = v3(s * fx.halfW * 0.62, fx.topY - 14); fx.boom(p, 'willow', 1, C.gold); fx.burst(p, 'willow', 24, 220, { life: 4, lifeVar: 0.25, size: 0.42, a: C.gold, b: C.ember, trail: 1, drag: 1, gravity: 4.6, twinkle: 0.5 }); }, true));
     clock.after(1.9, () => { this.hud.classList.remove('off'); this.world.shot(HOME, 2.4); });
-    clock.after(4.2, () => { if (this.mode === 'play') this.toast(t('hint'), 5); });
+    // The light renderer explains itself first, then gives the hint.
+    const lite = this.world.kind === 'canvas2d'; if (lite) this.toast(t('lite'), 8);
+    clock.after(lite ? 9 : 4.2, () => { if (this.mode === 'play') this.toast(t('hint'), 5); });
     const inc = this.incoming;
     if (inc) clock.after(5, () => this.playShared(inc));
     setTimeout(() => { this.intro.hidden = true; }, 500);
@@ -209,10 +221,13 @@ export class App {
           tool('menu', t('menu'), () => this.open(this.panelId ? null : 'menu')))),
       h('div', { class: 'dock' },
         h('div', { class: 'bar' },
-          h('div', { class: 'chips', role: 'group', 'aria-label': t('collection') }, ...(['legend', 'pinoy', 'dev', 'world', 'secret'] as Group[]).map((g) => h('button', { type: 'button', class: 'chip', 'data-g': g, 'aria-pressed': 'false', click: () => this.scrollTo(g) }, t(g)))),
+          h('div', { class: 'chips', role: 'group', 'aria-label': t('collection') }, ...(['legend', 'pinoy', 'dev', 'world', 'fusion', 'secret'] as Group[]).map((g) => h('button', { type: 'button', class: 'chip', 'data-g': g, 'aria-pressed': 'false', click: () => this.scrollTo(g) }, t(g)))),
           toggle(t('auto'), this.auto, () => this.toggleAuto(), 'auto'), toggle(t('slow'), this.slow, () => this.toggleSlow(), 'slow'),
-          h('button', { type: 'button', class: 'sign', id: 'finale', click: () => this.finale() }, t('finale'))),
+          h('button', { type: 'button', class: 'sign blue', id: 'mundo', title: 'World Tour — Libutin ang Mundo (W)', click: () => this.open(this.panelId === 'mundo' ? null : 'mundo') }, icon('globe'), 'World Tour'),
+          h('button', { type: 'button', class: 'sign', id: 'finale', click: () => this.finale() }, t('finale')),
+          h('button', { type: 'button', class: 'tool', id: 'slim', 'aria-label': t('tray'), title: t('tray'), 'aria-expanded': String(!this.slim), click: () => { this.slim = !this.slim; this.renderHud(); this.hud.querySelector<HTMLElement>('#slim')?.focus({ preventScroll: true }); } }, icon(this.slim ? 'up' : 'down'))),
         this.tray));
+    this.hud.classList.toggle('slim', this.slim);
     this.group = 'all'; // the chips are new, so none is highlighted yet
     this.renderTray();
     this.updateClock();
@@ -272,6 +287,7 @@ export class App {
     this.paused = !this.paused;
     if (this.paused) { this.audio.suspend(); this.overlay.append(h('div', { class: 'paused', id: 'paused' }, t('paused'))); }
     else { this.audio.resume(); document.getElementById('paused')?.remove(); this.last = performance.now(); }
+    this.overlay.querySelector('#hold')?.replaceChildren(icon(this.paused ? 'play' : 'pause'));
     this.renderHud();
   }
 
@@ -350,13 +366,14 @@ export class App {
   }
 
   /* ---------- modes ---------- */
-  private clearStage(): void { this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
+  private clearStage(): void { this.leaveStudio(); this.trip = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
 
   finale(): void { this.playBig('finale'); }
   tour(): void { this.playBig('tour'); }
 
   /** Hands the whole screen to a scripted show. */
-  private playBig(which: 'finale' | 'tour'): void {
+  private playBig(which: 'finale' | 'tour' | readonly ShowId[]): void {
+    if (typeof which !== 'string') { void this.travel(which); return; }
     if (this.mode === 'finale' || this.mode === 'intro') return;
     this.clearStage();
     this.mode = 'finale';
@@ -373,16 +390,105 @@ export class App {
   private endFinale(complete: boolean): void {
     if (this.mode !== 'finale') return;
     this.director.clock.cancel(this.finaleGroup);
-    this.world.setParty(0); this.world.shot(HOME, 2);
+    this.world.setParty(0); this.world.shot(HOME, 2); this.world.setVenue(null); this.world.setNight(1);
+    this.trip = null; this.ui.classList.remove('showing');
     this.mode = 'play'; this.lastAction = performance.now();
     this.overlay.replaceChildren();
     if (!complete) { this.audio.stopMusic(0.8); this.backToPlay(); return; }
     if (this.big === 'finale') this.award('finale');
     this.overlay.replaceChildren(h('div', { class: 'end' }, h('h2', {}, t('hny')),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'sign', id: 'keep', click: () => this.backToPlay() }, t('keepPlaying')), h('button', { type: 'button', class: 'sign quiet', click: () => this.playBig(this.big) }, t('replay')),
-        h('button', { type: 'button', class: 'sign quiet', click: () => { this.backToPlay(); this.open('greeting'); } }, t('greeting')))));
+        h('button', { type: 'button', class: 'sign quiet', click: () => { this.backToPlay(); this.open('greeting'); } }, t('greeting')),
+        this.big !== 'finale' && h('button', { type: 'button', class: 'sign quiet', id: 'explore', click: () => { this.backToPlay(); this.open('mundo'); } }, t('explore')))));
     this.overlay.querySelector<HTMLElement>('#keep')?.focus({ preventScroll: true });
   }
+
+  /** Fetches the festival chunk once. The service worker keeps it for offline play. */
+  async loadFest(): Promise<typeof Fest | null> {
+    if (this.fest) return this.fest;
+    try { const f = await import('../world/festival'); this.audio.addTracks(f.WORLD_TRACKS); this.fest = f; }
+    catch { this.toast(t('offline'), 5); }
+    return this.fest;
+  }
+
+  /** Plays one or more performances back to back. */
+  async travel(ids: readonly ShowId[]): Promise<void> {
+    if (this.mode === 'intro' || this.mode === 'finale') return;
+    if (!(await this.loadFest())) return;
+    if ((this.mode as string) === 'finale') return; // a second tap while the chunk was loading
+    this.clearStage();
+    this.mode = 'finale';
+    this.big = ids;
+    const trip = this.trip = { ids, at: 0 };
+    this.hud.classList.add('off'); this.ui.classList.add('showing');
+    void this.audio.unlock().then(() => { if (this.trip === trip) this.arrive(); });
+  }
+
+  private arrive(): void {
+    const { trip, fest } = this;
+    if (!trip || !fest) return;
+    const id = trip.ids[trip.at]!; const { abroad } = this.store.data;
+    const art = id === 'cebu' || id === 'onesky' ? null : fest.SKYLINES[id];
+    const { clock } = this.director;
+    this.audio.stopMusic(0.6);
+    this.world.setVenue(art, abroad); this.world.setParty(0);
+    const bare = (name: Parameters<typeof icon>[0], label: string, btnId: string, click: () => void): HTMLElement => h('button', { type: 'button', class: 'tool', id: btnId, 'aria-label': label, title: label, click }, icon(name));
+    this.overlay.replaceChildren(fest.boardingPass(id, trip.at + 1, trip.ids.length), h('div', { class: 'over trip' },
+      bare(this.paused ? 'play' : 'pause', t('pause'), 'hold', () => this.togglePause()), bare('photo', t('photo'), 'snap', () => void this.photo()),
+      trip.at + 1 < trip.ids.length ? h('button', { type: 'button', class: 'sign quiet', id: 'skip', click: () => this.nextStop(false) }, t('nextStop')) : null,
+      h('button', { type: 'button', class: 'sign quiet', id: 'home', click: () => this.endFinale(false) }, t('endTrip'))));
+    this.finaleGroup = this.director.newGroup();
+    // Land first, then the first beat.
+    clock.at(clock.now + 0.6, () => {
+      const delay = Math.max(0.15, this.audio.startMusic(id));
+      this.finaleGroup = fest.perform(this.director, this.world, id, delay, () => this.nextStop(true), abroad).group;
+    }, this.finaleGroup);
+  }
+
+  private nextStop(watched: boolean): void {
+    const { trip } = this; if (!trip || this.mode !== 'finale') return;
+    if (this.paused) this.togglePause();
+    const id = trip.ids[trip.at]!; const d = this.store.data;
+    if (watched) {
+      if (id === 'onesky') this.award('onesky');
+      else if (!d.stamps.includes(id)) { d.stamps.push(id); this.store.save(); if (d.stamps.length === 16) this.award('passport'); }
+    }
+    this.director.clock.cancel(this.finaleGroup);
+    if (++trip.at < trip.ids.length) this.arrive(); else this.endFinale(watched);
+  }
+
+  addToShow(id: string): void {
+    const { cells } = this.store.data.show; const used = new Set(cells.map((c) => c.step));
+    const step = Array.from({ length: LIMITS.steps }, (_, i) => i).filter((i) => i % 2 === 0 || cells.length > 7).find((i) => !used.has(i));
+    if (step === undefined || cells.length >= LIMITS.cells) { this.toast(t('showFull')); return; }
+    cells.push({ step, lane: 1, id }); this.brush = id; this.store.save(); this.open('composer');
+  }
+
+  /** Softer everything, in one press. */
+  quiet(): void {
+    const s = this.store.data.settings;
+    Object.assign(s.audio, { sfx: 0.25, music: 0.4, muted: false }); Object.assign(s, { reduceFlash: true, reduceMotion: true, shake: false, density: 0.6 });
+    this.applySettings(); this.toast(t('quiet'));
+  }
+
+  /* ---------- photo mode ---------- */
+  studio(): void {
+    if (this.mode !== 'play') return;
+    this.open(null); this.hud.classList.add('off'); this.angle = 0;
+    const press = (e: Event, on: boolean): void => (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(on));
+    let long = false;
+    const tg = (label: string, id: string, click: (e: Event) => void): HTMLElement => h('button', { type: 'button', class: 'toggle', id, 'aria-pressed': 'false', click }, label);
+    const views: Partial<typeof HOME>[] = [{}, { y: 2.2, z: 56, ly: 27 }, { y: 13, z: 104, ly: 24 }, { x: -36, y: 6, z: 56, lx: 4 }, { x: 36, y: 6, z: 56, lx: -4 }, { y: 16, z: 34, ly: 34 }];
+    this.overlay.replaceChildren(h('div', { class: 'studio', role: 'group', 'aria-label': t('studio') },
+      h('button', { type: 'button', class: 'sign', id: 'shoot', click: () => void this.photo() }, t('photo')),
+      tg(t('freeze'), 'freeze', (e) => { this.frozen = !this.frozen; press(e, this.frozen); }),
+      h('button', { type: 'button', class: 'toggle', id: 'angle', click: () => { this.angle = (this.angle + 1) % views.length; this.world.shot({ ...HOME, ...views[this.angle] }, 1.6); } }, t('angle')),
+      tg(t('longExp'), 'long', (e) => { long = !long; this.world.setExposure(long ? 3.2 : 1); press(e, long); }),
+      h('button', { type: 'button', class: 'toggle', id: 'hide', click: () => this.overlay.querySelector('.studio')?.classList.add('ghost') }, t('hideUi')),
+      h('button', { type: 'button', class: 'sign quiet', id: 'done', click: () => { this.leaveStudio(); this.world.shot(HOME, 1.5); this.backToPlay(); } }, t('done'))));
+    this.overlay.querySelector<HTMLElement>('#shoot')?.focus({ preventScroll: true });
+  }
+  private leaveStudio(): void { this.frozen = false; this.world.setExposure(1); this.overlay.querySelector('.studio')?.remove(); }
 
   private backToPlay(): void { this.mode = 'play'; this.overlay.replaceChildren(); this.hud.classList.remove('off'); this.audio.startMusic('festive'); this.lastAction = performance.now(); }
 
@@ -438,6 +544,8 @@ export class App {
     if (was !== id) close.focus({ preventScroll: true });
   }
 
+  panelTop(): void { this.panelHost.querySelector('.panel')?.scrollTo(0, 0); }
+
   /* ---------- sharing ---------- */
   async shareLink(s: Shared): Promise<void> {
     const url = `${location.origin}${location.pathname}#${encodeShared(s)}`;
@@ -464,10 +572,14 @@ export class App {
     if (this.paused) this.togglePause();
     this.lastAction = performance.now();
     // Give the card something worth framing.
-    this.director.fire('kidlat', v3(0, fx.topY - 10), { instant: true, silentCaption: true });
-    await new Promise<void>((ok) => clock.after(0.95, () => { requestAnimationFrame(() => ok()); }));
+    const place = this.theme ? await this.loadFest() : null;
+    const wait = (secs: number): Promise<void> => new Promise((ok) => clock.after(secs, () => { requestAnimationFrame(() => ok()); }));
+    if (place && this.theme !== 'cebu') { this.world.setVenue(place.SKYLINES[this.theme as Exclude<DestId, 'cebu'>]); await wait(1.2); }
+    this.director.fire(this.theme || 'kidlat', v3(0, fx.topY - 10), { instant: true, silentCaption: true });
+    await wait(this.theme ? 2.2 : 0.95);
     const g = { to: this.greeting.to || t('mgaDev'), from: this.greeting.from, message: cleanText(this.greeting.message, LIMITS.message) || t('defaultMsg') };
     const card = await greetingCard(this.world.capture(), g, t('hny'), t('to'), t('from'));
+    this.world.setVenue(null);
     if (await download(card, 'bati-2027.jpg')) this.toast(t('photoSaved'));
   }
 
@@ -479,6 +591,9 @@ export class App {
       if (e.button !== 0) return;
       if (this.mode === 'relax') { this.mode = 'play'; this.world.shot(HOME, 2); this.backToPlay(); return; }
       if (this.mode !== 'play' || this.overlay.querySelector('.end')) return;
+      const hidden = this.overlay.querySelector('.studio.ghost');
+      if (hidden) { hidden.classList.remove('ghost'); return; }
+      if (this.frozen) return;
       if (this.world.hitsMoon(e.clientX, e.clientY)) { this.unlockSecret('hello'); return; }
       try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
       const p = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, aim: false, hold: 0 };
@@ -516,7 +631,7 @@ export class App {
       const s = decodeShared(location.hash);
       if (!s) return;
       if (this.mode === 'intro') { this.incoming = s; this.renderIntro(); return; }
-      if (this.mode !== 'play') { this.clearStage(); this.world.setParty(0); this.world.shot(HOME, 2); this.backToPlay(); }
+      if (this.mode !== 'play' || this.overlay.childElementCount) { this.clearStage(); this.world.setParty(0); this.world.shot(HOME, 2); this.backToPlay(); }
       this.playShared(s);
     });
     setInterval(() => this.updateClock(), 250);
@@ -532,10 +647,11 @@ export class App {
 
   private key = (e: KeyboardEvent): void => {
     const el = e.target as HTMLElement;
-    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'relax') this.backToPlay(); return; }
+    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.overlay.querySelector('.studio')) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'relax') this.backToPlay(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
     if (this.mode === 'relax') { this.backToPlay(); return; }
-    if (this.mode !== 'play') return;
+    if (this.trip && !e.repeat) { const k = e.key.toLowerCase(); if (k === 'p') this.togglePause(); else if (k === 'm') this.toggleMute(); else if (e.key === 'ArrowRight' && this.trip.at + 1 < this.trip.ids.length) this.nextStop(false); return; }
+    if (this.mode !== 'play' || this.overlay.querySelector('.studio')) return;
     this.typed = [...this.typed, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-12);
     if (this.typed.slice(-10).join(' ') === KONAMI) { this.typed = []; this.unlockSecret('konami'); return; }
     const word = this.typed.filter((k) => k.length === 1).join('');
@@ -555,5 +671,6 @@ export class App {
     else if (key === 'm') this.toggleMute();
     else if (key === 'p') this.togglePause();
     else if (key === 's') this.toggleSlow();
+    else if (key === 'w') this.open('mundo');
   };
 }

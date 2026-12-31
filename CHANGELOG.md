@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 - 2026-12-31
+
+- World Fireworks Festival: 16 destinations, each with its own signature firework, choreographed performance, skyline, music and finale.
+- One Sky, One World: a twelve-act finale that travels the world and comes home to Cebu.
+- World Tour in three lengths, with pause, next and go home. Watch in each city or over Cebu.
+- Passport stamps, favourites, museum facts with sources, and greeting cards for each place.
+- Eight fusion fireworks. The eight Mundo fireworks are renamed and redrawn.
+- Photo Mode with freeze, camera angles and long exposure. Quiet celebration preset. The tray can be folded away.
+- Richer golds, glittering trails and darker skies during shows.
+- Fixed: one blank frame when automatic quality stepped down.
+- Fixed: each quality change left the old glow buffers in video memory.
+- Fixed: animated creatures could push slower sparks out of the sky early.
+
 ## 1.1.0 - 2026-12-31
 
 - Mundo: eight fireworks inspired by famous displays in Tokyo, Nagaoka, Sydney, Hong Kong, Dubai, Paris, London and New York.

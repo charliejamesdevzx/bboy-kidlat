@@ -2,9 +2,11 @@ import type { RGB } from '../engine/particle';
 
 /** Linear, slightly over-bright colours: the bloom pass turns the excess into glow. */
 export const C = {
-  gold: [1.5, 0.86, 0.16], amber: [1.6, 0.42, 0.06], white: [1.15, 1.1, 1.0], blue: [0.10, 0.36, 1.9], ice: [0.4, 0.85, 1.7],
+  gold: [1.5, 0.86, 0.10], amber: [1.6, 0.42, 0.06], white: [1.15, 1.1, 1.0], blue: [0.10, 0.36, 1.9], ice: [0.4, 0.85, 1.7],
   red: [1.7, 0.09, 0.07], purple: [0.72, 0.20, 1.7], green: [0.12, 1.3, 0.34], pink: [1.7, 0.24, 0.80], cyan: [0.10, 1.05, 1.5],
-  ember: [0.75, 0.16, 0.03], silver: [0.75, 0.85, 1.05], lime: [0.65, 1.4, 0.12], dim: [0.10, 0.10, 0.16],
+  ember: [0.8, 0.24, 0.02], silver: [0.75, 0.85, 1.05], lime: [0.65, 1.4, 0.12], dim: [0.10, 0.10, 0.16],
+  /** Kin: the deep charcoal gold of a Japanese willow. */
+  kin: [1.5, 0.72, 0.05], rose: [1.6, 0.30, 0.52], violet: [0.95, 0.28, 1.6], turq: [0.08, 1.25, 1.05], champagne: [1.35, 0.95, 0.52],
 } satisfies Record<string, RGB>;
 
 export function hue(h: number, gain = 1.45): RGB {
