@@ -25,7 +25,7 @@ export const FIREWORKS: readonly FireworkMeta[] = [
   f('kidlat', 'BBOY KIDLAT 2027', 'BBOY Kidlat', 'legend', 'alamat', ['#2f7bff', '#ffd23c'], 'star', 'Hindi lang paputok. Pati langit, magre-restart.', 5),
   f('opus', 'Claude Opus 9000 — Token Limit Destroyer', 'Opus 9000', 'legend', 'alamat', ['#a05bff', '#ffc23c'], 'sun', 'Isang tanong lang daw. Ayun, ubos ang token.', 7),
   f('bisaya', 'Super Bisaya 9000', 'Super Bisaya', 'legend', 'alamat', ['#ff4d2e', '#39e07a'], 'chrysanthemum', 'Kusog kaayo, bai! Dungog hangtod Bohol.', 5),
-  f('dragon', 'Cebu Dragon', 'Cebu Dragon', 'legend', 'alamat', ['#ffb02e', '#ff3b30'], 'spiral', 'Taga-Carbon Market. Pinalaki sa puso rice.', 8),
+  f('dragon', 'Cebu Dragon', 'Cebu Dragon', 'legend', 'alamat', ['#ffb02e', '#ff3b30'], 'spiral', 'Taga-Carbon Market. Pinalaki sa puso at lechon.', 8),
   f('pambansang', 'Pambansang Finale', 'Pambansa', 'legend', 'alamat', ['#1f5bff', '#ff2e3e'], 'sun', 'Tatlong bituin, isang araw, sandaang milyong ingay.', 6),
   f('sonnet', 'Sonnet Turbo 5.6', 'Sonnet Turbo', 'legend', 'alamat', ['#ff9a4d', '#5bd1ff'], 'ring', 'Labing-apat na putok, bago ka pa makakurap.', 4),
   f('breaker', '2027 World Breaker', 'World Breaker', 'legend', 'alamat', ['#ffd23c', '#ff5bd0'], 'galaxy', 'Paalam, 2026. Walang samaan ng loob.', 12),

@@ -1,0 +1,9 @@
+tests
+test-results
+playwright-report
+playwright.config.ts
+docs
+dist
+node_modules
+.env*
+*.md

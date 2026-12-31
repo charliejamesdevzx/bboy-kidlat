@@ -46,7 +46,7 @@ Twenty-five on the shelf, sold tingi.
 | BBOY KIDLAT 2027 | Hindi lang paputok. Pati langit, magre-restart. |
 | Claude Opus 9000 — Token Limit Destroyer | Isang tanong lang daw. Ayun, ubos ang token. |
 | Super Bisaya 9000 | Kusog kaayo, bai! Dungog hangtod Bohol. |
-| Cebu Dragon | Taga-Carbon Market. Pinalaki sa puso rice. |
+| Cebu Dragon | Taga-Carbon Market. Pinalaki sa puso at lechon. |
 | Pambansang Finale | Tatlong bituin, isang araw, sandaang milyong ingay. |
 | Sonnet Turbo 5.6 | Labing-apat na putok, bago ka pa makakurap. |
 | 2027 World Breaker | Paalam, 2026. Walang samaan ng loob. |
