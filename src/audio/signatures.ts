@@ -381,6 +381,49 @@ export const SIGNATURES: Readonly<Record<string, Sting>> = {
     g.tone({ t: at + 0.18, freq: 160, to: 70, dur: 0.16, gain: 0.3 });
     g.bell(at + 0.34, hz(88), 0.5, 0.07);
   },
+  // A plucked phrase in the miyako-bushi scale, over a festival drum.
+  hanabi(g, t) {
+    drum(g, t, 95, 0.35);
+    [76, 77, 81, 83, 84, 83, 81, 77, 76].forEach((n, i) => {
+      g.tone({ t: t + 0.1 + i * 0.16 + (i > 4 ? 0.12 : 0), freq: hz(n), dur: 0.7, gain: 0.11, type: 'triangle', attack: 0.002, release: 0.6 });
+      g.tone({ t: t + 0.1 + i * 0.16 + (i > 4 ? 0.12 : 0), freq: hz(n + 12), dur: 0.2, gain: 0.03, type: 'sawtooth', attack: 0.002, release: 0.18 });
+    });
+  },
+  nagaoka(g, t) {
+    // Taiko, speeding up into the wings.
+    let at = t;
+    for (let i = 0; i < 14; i++) { drum(g, at, i % 4 ? 85 : 62, 0.24 + i * 0.012); at += 0.2 - i * 0.0095; }
+    for (const n of [57, 64, 69, 76]) brass(g, at, n, 1.4, 0.05);
+  },
+  sydney(g, t) {
+    // A low drone with a slow growl.
+    for (const m of [1, 2, 3]) g.tone({ t, freq: 73 * m, dur: 1.7, gain: 0.13 / m, type: 'sawtooth', attack: 0.12, release: 0.5, vibrato: { rate: 6, depth: 14 }, filter: { type: 'bandpass', freq: 320, to: 950, q: 2 } });
+    run(g, t + 0.9, 0.09, [69, 74, 78, 81], { dur: 0.35, gain: 0.08, type: 'triangle' });
+  },
+  hongkong(g, t) {
+    run(g, t, 0.1, [74, 76, 79, 81, 83, 81, 86, 88], { dur: 0.3, gain: 0.09, type: 'triangle' });
+    for (let i = 0; i < 5; i++) g.tone({ t: t + i * 0.16, freq: 1900 - i * 120, to: 320, dur: 0.14, gain: 0.05, type: 'sawtooth' });
+    g.bell(t + 0.85, hz(62), 1.8, 0.14);
+  },
+  dubai(g, t) {
+    [0, 0.22, 0.33, 0.55, 0.77, 0.88, 1.1].forEach((d, i) => drum(g, t + d, i % 3 ? 210 : 105, 0.26));
+    run(g, t + 0.1, 0.13, [62, 63, 66, 67, 69, 67, 69, 74], { dur: 0.28, gain: 0.08, type: 'sawtooth', filter: { type: 'lowpass', freq: 2200 } });
+  },
+  paris(g, t) {
+    // Musette waltz: two reeds, slightly out of tune with each other.
+    [[0, 76], [0.24, 81], [0.48, 84], [0.72, 83], [0.96, 81], [1.2, 80], [1.44, 81]].forEach(([d, n]) => { for (const detune of [-14, 14]) g.tone({ t: t + d!, freq: hz(n!), detune, dur: 0.26, gain: 0.05, type: 'square', attack: 0.02, filter: { type: 'lowpass', freq: 2400 } }); });
+    for (const d of [0, 0.72, 1.44]) g.tone({ t: t + d, freq: hz(45), dur: 0.3, gain: 0.16, type: 'triangle' });
+  },
+  london(g, t) {
+    // Four bells and a very large one.
+    [68, 66, 64, 59].forEach((n, i) => g.bell(t + i * 0.2, hz(n), 1.3, 0.1));
+    g.bell(t + 0.95, hz(40), 2.8, 0.22);
+  },
+  newyork(g, t) {
+    // Swung brass stabs.
+    ([[0, 65], [0.3, 68], [0.4, 70], [0.72, 72], [1.02, 75], [1.12, 77]] as const).forEach(([d, n]) => { brass(g, t + d, n, 0.22, 0.06); brass(g, t + d, n - 5, 0.22, 0.035); });
+    for (let i = 0; i < 6; i++) click(g, t + i * 0.2 + (i % 2 ? 0.07 : 0), 7000, 0.12);
+  },
   continue(g, t) {
     for (const at of [0, 0.09, 0.17, 0.28, 0.35, 0.47, 1.45, 1.52, 1.6, 1.68, 1.75, 1.83, 1.9]) {
       click(g, t + at, 2200 + Math.random() * 1500, 0.17);

@@ -1,6 +1,6 @@
 import type { PatternName } from './patterns';
 
-export type Group = 'legend' | 'pinoy' | 'dev' | 'secret';
+export type Group = 'legend' | 'pinoy' | 'dev' | 'world' | 'secret';
 export type Rarity = 'alamat' | 'bigatin' | 'pangmasa' | 'lihim';
 
 export interface FireworkMeta {
@@ -49,6 +49,16 @@ export const FIREWORKS: readonly FireworkMeta[] = [
   f('npm', 'npm Install Everything', 'npm install', 'dev', 'pangmasa', ['#ff3b30', '#ff9a9a'], 'palm', 'added 1,847 packages para sa isang button.', 5),
   f('vibe', 'Vibe Coding Overdrive', 'Vibe Coding', 'dev', 'pangmasa', ['#ff2bd6', '#2bffea'], 'rose', 'Hindi ko alam paano gumana. Huwag mong galawin.', 6),
   f('overflow', 'Stack Overflow Supreme', 'Stack Overflow', 'dev', 'pangmasa', ['#ff8c2e', '#ffd9b0'], 'willow', 'Closed as duplicate of another firework.', 6),
+
+  // Mundo: tributes to famous displays.
+  f('hanabi', 'Hanabi Senpai (Tokyo, Japan)', 'Hanabi Senpai', 'world', 'bigatin', ['#ffc23c', '#ff5b7a'], 'chrysanthemum', 'Perpektong bilog. Pati usok, nakapila.', 8),
+  f('nagaoka', 'Phoenix ng Nagaoka (Niigata, Japan)', 'Nagaoka Phoenix', 'world', 'bigatin', ['#ff8c2e', '#ffd23c'], 'willow', 'Dalawang kilometrong ginto. Bumabangon kahit Lunes.', 9),
+  f('sydney', 'Sydney Harbour, Mate!', 'Sydney, Mate!', 'world', 'bigatin', ['#5bd1ff', '#ff5bd0'], 'palm', 'Nauna na naman silang mag-New Year. Sana all.', 7),
+  f('hongkong', 'Hong Kong Swerte 8', 'HK Swerte 8', 'world', 'bigatin', ['#ff3b30', '#39e07a'], 'saturn', 'May laser, may tore, may pasalubong.', 7),
+  f('dubai', 'Dubai Overtime', 'Dubai Overtime', 'world', 'bigatin', ['#ffd23c', '#9fd8ff'], 'star', 'Burj Khalifa. Kalahati ng nanonood, kabayan.', 7),
+  f('paris', 'Paris, Je T’aime Kita', 'Paris T’aime', 'world', 'bigatin', ['#5b8bff', '#ff4d5e'], 'heart', 'Eiffel Tower. Kamukha ng cell site sa amin.', 7),
+  f('london', 'London Eye Bag', 'London Eye Bag', 'world', 'bigatin', ['#6f7bff', '#ff5bd0'], 'ring', 'Umiikot buong gabi. Parang ikaw, hindi makatulog.', 7),
+  f('newyork', 'Happy New York', 'Happy New York', 'world', 'bigatin', ['#ff4d4d', '#8fb4ff'], 'crossette', 'Isang bola, isang milyong tao, walang CR.', 7),
 
   f('hello', 'Hello World 2027', 'Hello World', 'secret', 'lihim', ['#39e07a', '#ffffff'], 'pixel', 'Dito nagsimula ang lahat.', 5),
   f('konami', 'Konami Celebration', 'Konami', 'secret', 'lihim', ['#ff5bd0', '#ffd23c'], 'star', '+30 lives. Isa lang ang kailangan mo bukas.', 5),

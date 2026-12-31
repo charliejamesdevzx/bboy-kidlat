@@ -37,7 +37,7 @@ Press **SINDIHAN NA!**, then:
 
 ## Ang paninda
 
-Twenty-five on the shelf, sold tingi.
+Thirty-three on the shelf, sold tingi.
 
 ### Alamat
 
@@ -79,11 +79,27 @@ Twenty-five on the shelf, sold tingi.
 | Vibe Coding Overdrive | Hindi ko alam paano gumana. Huwag mong galawin. |
 | Stack Overflow Supreme | Closed as duplicate of another firework. |
 
+### Mundo
+
+Tributes to the world's best-known displays, seen from Cebu.
+
+| Paputok | Inspired by | Ang sabi |
+| --- | --- | --- |
+| Hanabi Senpai | Classic Japanese shells, Sumida River, Tokyo | Perpektong bilog. Pati usok, nakapila. |
+| Phoenix ng Nagaoka | Nagaoka Festival, Niigata, Japan | Dalawang kilometrong ginto. Bumabangon kahit Lunes. |
+| Sydney Harbour, Mate! | Sydney Harbour Bridge | Nauna na naman silang mag-New Year. Sana all. |
+| Hong Kong Swerte 8 | Victoria Harbour | May laser, may tore, may pasalubong. |
+| Dubai Overtime | Burj Khalifa | Burj Khalifa. Kalahati ng nanonood, kabayan. |
+| Paris, Je T’aime Kita | Eiffel Tower, Bastille Day | Eiffel Tower. Kamukha ng cell site sa amin. |
+| London Eye Bag | London Eye and Big Ben | Umiikot buong gabi. Parang ikaw, hindi makatulog. |
+| Happy New York | Times Square ball drop | Isang bola, isang milyong tao, walang CR. |
+
 And **six are lihim**. We are not telling. The moon knows one, and so does your keyboard.
 
 ## Modes
 
 - **Grand Finale**: 45 seconds, sound on.
+- **World Tour**: Japan, Sydney, Hong Kong, Dubai, Paris, London and New York back to back, then home to Cebu. About a minute.
 - **Fireworks Lab**: design your own (colours, pattern, spark shape, density, trail, glow, duration, sound), save up to 12, share by link.
 - **Show Composer**: arrange a 12-second show on a grid and share it.
 - **Countdown**: time to 2027 in the Philippines and where you are, plus a ten-second countdown into the finale. If you are playing when Philippine midnight approaches, the sky takes over.

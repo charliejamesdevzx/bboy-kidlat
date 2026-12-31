@@ -54,7 +54,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .clock { display: block; font: 700 16px/1.2 var(--text); color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 7px; text-shadow: 0 1px 6px #000; }
 .clock i { font-style: normal; color: var(--soft); }
 .tools { display: flex; gap: 4px; }
-.tool { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: rgb(6 10 28 / .58); }
+.tool { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: rgb(6 10 28 / .58); }
 .tool:hover { background: var(--deep); color: var(--gold); }
 .caption { position: absolute; left: 0; right: 0; bottom: calc(214px + var(--b)); text-align: center; padding: 0 20px; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; text-shadow: 0 2px 3px rgb(0 0 0 / .9), 0 0 22px rgb(0 0 0 / .8); }
 .caption.on { opacity: 1; transform: none; }
@@ -102,14 +102,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .field { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 10px; min-height: 48px; }
 .field input[type='text'], .field textarea, .field select { width: 100%; background: #050818; color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 500 17px var(--text); min-height: 44px; }
 .field textarea { resize: vertical; min-height: 84px; }
-.field input[type='range'] { width: 100%; accent-color: var(--gold); height: 32px; }
+.field input[type='range'] { width: 100%; accent-color: var(--gold); height: 44px; }
+.field select { appearance: none; -webkit-appearance: none; padding-right: 36px; background: #050818 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23ffc83d' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat right 13px center; }
 .field input[type='color'] { width: 100%; height: 40px; border: 2px solid var(--line); border-radius: 8px; background: #050818; padding: 3px; cursor: pointer; }
 .field input[type='checkbox'] { width: 26px; height: 26px; accent-color: var(--gold); justify-self: end; }
 .field.check { grid-template-columns: 1fr auto; cursor: pointer; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
 .saved { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); } .saved > button:first-child { flex: 1; text-align: left; padding: 12px 0; font-weight: 700; } .saved .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 9px; vertical-align: -1px; }
-.grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin: 14px 0; }
-.cell { aspect-ratio: 1 / 1.5; border-radius: 4px; background: #131b42; } .cell:nth-child(4n + 1) { background: #1c2759; } .cell:hover { background: #2c3b80; } .cell.on { background: var(--c); } .cell.now { box-shadow: 0 0 0 2px #fff inset; }
+.grid { display: grid; grid-template-columns: repeat(16, minmax(40px, 1fr)); gap: 3px; margin: 14px -22px; padding: 0 22px 6px; overflow-x: auto; overscroll-behavior-x: contain; }
+.cell { height: 42px; border-radius: 4px; background: #131b42; } .cell:nth-child(4n + 1) { background: #1c2759; } .cell:hover { background: #2c3b80; } .cell.on { background: var(--c); } .cell.now { box-shadow: 0 0 0 2px #fff inset; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; } .pick button { padding: 9px 12px; border-radius: 8px; background: #131b42; font-weight: 700; font-size: 16px; } .pick button::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 7px; } .pick button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--gold) inset; color: var(--gold); }
 .time { font: 400 clamp(38px, 10vmin, 54px)/1 var(--sign); color: var(--gold); font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
 .award { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--soft); } .award b { display: block; font-size: 18.5px; } .award.won b { color: var(--gold); } .award.won b::before { content: '★ '; }

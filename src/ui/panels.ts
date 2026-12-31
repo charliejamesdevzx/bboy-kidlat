@@ -31,6 +31,7 @@ function menu(app: App): Child[] {
   const item = (k: Key, sub: Key, go: () => void): HTMLElement => h('button', { type: 'button', class: 'item', click: go }, h('span', {}, h('b', {}, t(k)), h('small', {}, t(sub))), icon('next'));
   return [
     item('finale', 'finaleSub', () => app.finale()),
+    item('tour', 'tourSub', () => app.tour()),
     item('collection', 'collectionSub', () => app.open('collection')),
     item('lab', 'labSub', () => app.open('lab')),
     item('composer', 'composerSub', () => app.open('composer')),
@@ -44,9 +45,10 @@ function menu(app: App): Child[] {
 
 function collection(app: App): Child[] {
   const out: Child[] = [];
-  for (const g of ['legend', 'pinoy', 'dev', 'secret'] as Group[]) {
+  for (const g of ['legend', 'pinoy', 'dev', 'world', 'secret'] as Group[]) {
     out.push(h('h3', {}, t(g)));
     if (g === 'secret') out.push(h('p', { style: 'margin-bottom:12px' }, t('secretHint')));
+    if (g === 'world') out.push(h('div', { class: 'row', style: 'margin:0 0 12px' }, btn(t('tour'), () => app.tour(), 'sign')));
     for (const m of FIREWORKS.filter((x) => x.group === g)) {
       const hidden = g === 'secret' && !app.store.data.seen.includes(m.id);
       const s = hidden ? sachet({ ...m, short: '???', name: '???', line: t('locked'), colors: ['#59628f', '#59628f'] }, () => app.toast(t('secretHint'))) : sachet(m, () => { app.select(m.id); app.fireAside(m.id); });
@@ -118,7 +120,12 @@ function composer(app: App): Child[] {
   const picks = h('div', { class: 'pick' }, ...usable.map((m) => { const b: HTMLButtonElement = h('button', { type: 'button', style: `--c:${m.colors[0]}`, 'aria-pressed': String(m.id === brush), click: () => { brush = app.brush = m.id; picks.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); } }, m.short); return b; }));
   return [
     h('p', {}, t('composerHelp')), grid,
-    h('div', { class: 'row' }, btn(t('play'), () => app.playShow(show, (step) => grid.querySelectorAll('.cell').forEach((c) => c.classList.toggle('now', (c as HTMLElement).dataset.s === String(step)))), 'sign'),
+    h('div', { class: 'row' }, btn(t('play'), () => app.playShow(show, (step) => {
+      grid.querySelectorAll('.cell').forEach((c) => c.classList.toggle('now', (c as HTMLElement).dataset.s === String(step)));
+      // Follow the playhead when the grid is wider than the panel.
+      const now = grid.querySelector<HTMLElement>('.cell.now');
+      grid.scrollTo({ left: now ? now.offsetLeft - grid.offsetLeft - grid.clientWidth / 2 : 0, behavior: 'smooth' });
+    }), 'sign'),
       btn(t('share'), () => { if (show.cells.length) void app.shareLink({ kind: 'show', show }); }), btn(t('clear'), () => { show.cells = []; app.store.save(); app.open('composer'); })),
     picks,
   ];

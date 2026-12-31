@@ -48,6 +48,16 @@ export class Director {
     return true;
   }
 
+  /** Plays a firework at `p` inside the caller's group, so a longer show can cancel it. */
+  perform(id: string, p: Vec3): void {
+    const meta = byId(id);
+    const effect = EFFECTS[id];
+    if (!meta || !effect) return;
+    this.onCaption(meta);
+    this.onFired(id);
+    effect(this.fx, p);
+  }
+
   run(effect: Effect, at: Vec3 | null, color = C.gold as Readonly<[number, number, number]>, o: FireOptions = {}): void {
     const p = this.clampSpot(at ?? this.randomSpot());
     const g = this.newGroup();

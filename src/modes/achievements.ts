@@ -10,12 +10,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'cebu', name: 'Cebu Legend', how: { en: 'Launch every Alamat firework', fil: 'Paputukin lahat ng Alamat', ceb: 'Pabuthi ang tanang Alamat' } },
   { id: 'finale', name: 'Grand Finale Master', how: { en: 'Watch the Grand Finale to the last spark', fil: 'Tapusin ang Grand Finale hanggang huling kislap', ceb: 'Humana ang Grand Finale hangtod sa kataposang aligato' } },
   { id: 'artist', name: 'Fireworks Artist', how: { en: 'Save a firework of your own', fil: 'Mag-save ng sariling paputok', ceb: 'Pag-save og kaugalingong pabuto' } },
+  { id: 'world', name: 'World Tourist', how: { en: 'See every Mundo firework. No visa needed.', fil: 'Makita lahat ng Mundo. Hindi kailangan ng visa.', ceb: 'Makita ang tanang Mundo. Dili kinahanglan og visa.' } },
   { id: 'secret', name: 'Tsismoso', how: { en: 'Find a secret firework', fil: 'Makahanap ng lihim na paputok', ceb: 'Makakita og tinago nga pabuto' } },
   { id: 'ny', name: 'New Year 2027', how: { en: 'Finish a countdown', fil: 'Tapusin ang countdown', ceb: 'Humana ang countdown' } },
 ];
 
 /** Which achievements the current history has earned. `counts` holds launches this session. */
-export function earned(ctx: { counts: Record<string, number>; seen: readonly string[]; lang: string; legends: readonly string[]; secrets: readonly string[] }): string[] {
+export function earned(ctx: { counts: Record<string, number>; seen: readonly string[]; lang: string; legends: readonly string[]; secrets: readonly string[]; world: readonly string[] }): string[] {
   const has = (id: string): boolean => ctx.seen.includes(id);
   const out: string[] = [];
   if (ctx.seen.length) out.push('first');
@@ -25,6 +26,7 @@ export function earned(ctx: { counts: Record<string, number>; seen: readonly str
   if (has('friday')) out.push('friday');
   if (has('gitpush') && has('merge')) out.push('git');
   if (ctx.legends.every(has)) out.push('cebu');
+  if (ctx.world.every(has)) out.push('world');
   if (ctx.secrets.some(has)) out.push('secret');
   return out;
 }

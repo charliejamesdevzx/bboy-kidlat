@@ -10,6 +10,7 @@ import { earned, ACHIEVEMENTS } from '../modes/achievements';
 import { NEW_YEAR_PH, clockText, timeLeft } from '../modes/countdown';
 import { Director } from '../modes/director';
 import { startFinale } from '../modes/finale';
+import { startTour } from '../modes/tour';
 import { LIMITS, cleanText, decodeShared, encodeShared, type Greeting, type Shared, type ShowConfig } from '../share/codec';
 import type { Store } from '../storage/store';
 import { download, h, icon, share } from './dom';
@@ -20,7 +21,7 @@ import { sachet } from './sachet';
 type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax';
 const SHUFFLE = 'shuffle';
 /** What "Bahala na" serves first: the funniest and prettiest, alternating. */
-const PLAYLIST = ['opus', 'sahod', 'bisaya', 'marites', 'gitpush', 'lechon', 'kidlat', 'tita', 'friday', 'sanaall', 'dragon', 'works', 'balikbayan', 'pambansang', 'utang', 'notfound', 'chairman', 'npm', 'judgemental', 'vibe', 'bug', 'sonnet', 'merge', 'overflow', 'breaker'];
+const PLAYLIST = ['opus', 'sahod', 'hanabi', 'bisaya', 'marites', 'paris', 'gitpush', 'lechon', 'nagaoka', 'kidlat', 'tita', 'sydney', 'friday', 'sanaall', 'dragon', 'works', 'london', 'balikbayan', 'pambansang', 'dubai', 'utang', 'notfound', 'newyork', 'chairman', 'npm', 'hongkong', 'judgemental', 'vibe', 'bug', 'sonnet', 'merge', 'overflow', 'breaker'];
 const KONAMI = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
 const SPELLS: Record<string, string> = { hello: 'hello', rice: 'rice', kanin: 'rice', bboy: 'secret', commit: 'commit', continue: 'continue', konami: 'konami' };
 
@@ -42,6 +43,7 @@ export class App {
   private counts: Record<string, number> = {};
   private group: Group | 'all' = 'all';
   private finaleGroup = 0;
+  private big: 'finale' | 'tour' = 'finale';
   private last = 0;
   private raf = 0;
   private skipFrame = false;
@@ -154,7 +156,7 @@ export class App {
       h('div', {}, h('p', { class: 'sub' }, 'Ang Pambansang Paputok'), h('p', { class: 'tag' }, 'Hindi lang paputok. Pati langit, magre-restart.')),
       ...(note ? [h('p', { class: 'shared' }, note)] : []),
       h('button', { class: 'sign go', type: 'button', id: 'go', click: () => void this.begin() }, t('light')),
-      h('div', { class: 'note' }, h('span', {}, t('warn')), h('label', { style: 'pointer-events:auto;cursor:pointer;padding:8px 0;color:var(--ink)' }, flash, t('gentler'))),
+      h('div', { class: 'note' }, h('span', {}, t('warn')), h('label', { style: 'pointer-events:auto;cursor:pointer;padding:11px 0;color:var(--ink)' }, flash, t('gentler'))),
       h('div', { class: 'langs', role: 'group', 'aria-label': t('language') }, ...LANGS.map((l) => h('button', { type: 'button', lang: l.id === 'ceb' ? 'ceb' : l.id, 'aria-pressed': String(l.id === s.lang), click: () => { s.lang = l.id; this.applySettings(); } }, l.label))),
     );
   }
@@ -207,10 +209,11 @@ export class App {
           tool('menu', t('menu'), () => this.open(this.panelId ? null : 'menu')))),
       h('div', { class: 'dock' },
         h('div', { class: 'bar' },
-          h('div', { class: 'chips', role: 'group', 'aria-label': t('collection') }, ...(['legend', 'pinoy', 'dev', 'secret'] as Group[]).map((g) => h('button', { type: 'button', class: 'chip', 'data-g': g, 'aria-pressed': 'false', click: () => this.scrollTo(g) }, t(g)))),
+          h('div', { class: 'chips', role: 'group', 'aria-label': t('collection') }, ...(['legend', 'pinoy', 'dev', 'world', 'secret'] as Group[]).map((g) => h('button', { type: 'button', class: 'chip', 'data-g': g, 'aria-pressed': 'false', click: () => this.scrollTo(g) }, t(g)))),
           toggle(t('auto'), this.auto, () => this.toggleAuto(), 'auto'), toggle(t('slow'), this.slow, () => this.toggleSlow(), 'slow'),
           h('button', { type: 'button', class: 'sign', id: 'finale', click: () => this.finale() }, t('finale'))),
         this.tray));
+    this.group = 'all'; // the chips are new, so none is highlighted yet
     this.renderTray();
     this.updateClock();
   }
@@ -321,7 +324,7 @@ export class App {
     this.counts[id] = (this.counts[id] ?? 0) + 1;
     const d = this.store.data;
     if (!d.seen.includes(id)) { d.seen.push(id); this.store.save(); }
-    for (const a of earned({ counts: this.counts, seen: d.seen, lang: d.settings.lang, legends: FIREWORKS.filter((f) => f.group === 'legend').map((f) => f.id), secrets: SECRETS.map((f) => f.id) })) this.award(a);
+    for (const a of earned({ counts: this.counts, seen: d.seen, lang: d.settings.lang, legends: FIREWORKS.filter((f) => f.group === 'legend').map((f) => f.id), secrets: SECRETS.map((f) => f.id), world: FIREWORKS.filter((f) => f.group === 'world').map((f) => f.id) })) this.award(a);
     if (this.mode !== 'play') return;
     if (id === 'lechon' && this.counts.lechon === 3) this.unlockSecret('rice', 4);
     if (id === 'gitpush' && this.counts.gitpush === 3) this.unlockSecret('commit', 4);
@@ -349,12 +352,18 @@ export class App {
   /* ---------- modes ---------- */
   private clearStage(): void { this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
 
-  finale(): void {
+  finale(): void { this.playBig('finale'); }
+  tour(): void { this.playBig('tour'); }
+
+  /** Hands the whole screen to a scripted show. */
+  private playBig(which: 'finale' | 'tour'): void {
     if (this.mode === 'finale' || this.mode === 'intro') return;
     this.clearStage();
     this.mode = 'finale';
+    this.big = which;
     this.hud.classList.add('off');
-    void this.audio.unlock().then(() => {
+    if (which === 'tour') { this.audio.startMusic('festive'); this.finaleGroup = startTour(this.director, this.world, () => this.endFinale(true)); }
+    else void this.audio.unlock().then(() => {
       const delay = Math.max(0.15, this.audio.startMusic('finale'));
       this.finaleGroup = startFinale(this.director, this.world, delay, () => this.endFinale(true));
     });
@@ -368,9 +377,9 @@ export class App {
     this.mode = 'play'; this.lastAction = performance.now();
     this.overlay.replaceChildren();
     if (!complete) { this.audio.stopMusic(0.8); this.backToPlay(); return; }
-    this.award('finale');
+    if (this.big === 'finale') this.award('finale');
     this.overlay.replaceChildren(h('div', { class: 'end' }, h('h2', {}, t('hny')),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'sign', id: 'keep', click: () => this.backToPlay() }, t('keepPlaying')), h('button', { type: 'button', class: 'sign quiet', click: () => this.finale() }, t('replay')),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'sign', id: 'keep', click: () => this.backToPlay() }, t('keepPlaying')), h('button', { type: 'button', class: 'sign quiet', click: () => this.playBig(this.big) }, t('replay')),
         h('button', { type: 'button', class: 'sign quiet', click: () => { this.backToPlay(); this.open('greeting'); } }, t('greeting')))));
     this.overlay.querySelector<HTMLElement>('#keep')?.focus({ preventScroll: true });
   }
@@ -503,7 +512,13 @@ export class App {
       if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); }
       else if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); if (!this.paused) this.audio.resume(); }
     });
-    addEventListener('hashchange', () => { const s = decodeShared(location.hash); if (s && this.mode === 'play') this.playShared(s); else if (s) { this.incoming = s; this.renderIntro(); } });
+    addEventListener('hashchange', () => { 
+      const s = decodeShared(location.hash);
+      if (!s) return;
+      if (this.mode === 'intro') { this.incoming = s; this.renderIntro(); return; }
+      if (this.mode !== 'play') { this.clearStage(); this.world.setParty(0); this.world.shot(HOME, 2); this.backToPlay(); }
+      this.playShared(s);
+    });
     setInterval(() => this.updateClock(), 250);
   }
 

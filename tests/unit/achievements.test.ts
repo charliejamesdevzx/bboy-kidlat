@@ -4,7 +4,8 @@ import { ACHIEVEMENTS, earned } from '../../src/modes/achievements';
 
 const legends = FIREWORKS.filter((f) => f.group === 'legend').map((f) => f.id);
 const secrets = SECRETS.map((f) => f.id);
-const get = (seen: string[], counts: Record<string, number> = {}, lang = 'fil') => earned({ seen, counts, lang, legends, secrets });
+const world = FIREWORKS.filter((f) => f.group === 'world').map((f) => f.id);
+const get = (seen: string[], counts: Record<string, number> = {}, lang = 'fil') => earned({ seen, counts, lang, legends, secrets, world });
 
 describe('achievements', () => {
   it('earns nothing with no history', () => expect(get([])).toEqual([]));
@@ -24,6 +25,12 @@ describe('achievements', () => {
   it('Cebu Legend needs every Alamat', () => {
     expect(get(legends.slice(1))).not.toContain('cebu');
     expect(get(legends)).toContain('cebu');
+  });
+
+  it('World Tourist needs every Mundo firework', () => {
+    expect(world).toHaveLength(8);
+    expect(get(world.slice(1))).not.toContain('world');
+    expect(get(world)).toContain('world');
   });
 
   it('only ever returns known ids, and all ids are unique with text in 3 languages', () => {

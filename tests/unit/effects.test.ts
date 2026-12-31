@@ -10,6 +10,7 @@ import { EFFECTS } from '../../src/fireworks/effects';
 import { v3 } from '../../src/fireworks/fx';
 import { Director } from '../../src/modes/director';
 import { FINALE_SECONDS, startFinale } from '../../src/modes/finale';
+import { TOUR, TOUR_SECONDS, startTour } from '../../src/modes/tour';
 
 // jsdom has no canvas: stand in a small point cloud for sampled text and artwork.
 vi.mock('../../src/fireworks/shapes', () => {
@@ -144,5 +145,34 @@ describe('Grand Finale', () => {
     const emits = stats.emits;
     run(d, 40);
     expect([stats.emits, ends]).toEqual([emits, 0]);
+  });
+});
+
+describe('World Tour', () => {
+  it.each([['wide', 58, 50], ['phone portrait', 17, 58]])('visits every stop in order on a %s sky, ends once and drains', (_n, halfW, topY) => {
+    const { d, world, stats } = rig(halfW, topY);
+    const fired: string[] = [];
+    let ends = 0;
+    d.onFired = (id) => fired.push(id);
+    startTour(d, world, () => ends++);
+    run(d, TOUR_SECONDS - 0.5);
+    expect(ends).toBe(0);
+    run(d, 1);
+    expect(ends).toBe(1);
+    expect(fired).toEqual(TOUR.map(([id]) => id));
+    for (const f of FIREWORKS.filter((x) => x.group === 'world')) expect(fired).toContain(f.id);
+    expect(stats.party.at(-1)).toBe(0);
+    expect(stats.shots.at(-1)).toEqual(HOME);
+    run(d, 12);
+    expect(d.clock.size).toBe(0);
+    clean(stats);
+  });
+
+  it('Skip cancels everything still to come', () => {
+    const { d, world } = rig();
+    const group = startTour(d, world, () => {});
+    run(d, 12);
+    d.clock.cancel(group);
+    expect(d.clock.size).toBe(0);
   });
 });
