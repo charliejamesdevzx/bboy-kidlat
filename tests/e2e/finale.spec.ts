@@ -55,7 +55,7 @@ test('World Tour starts from the menu, can be skipped, and replays itself', asyn
 test('the simulated countdown leads into the finale', async ({ page }) => {
   await start(page);
   await page.locator('.tools button').last().click();
-  await page.locator('.panel .item').nth(4).click();
+  await page.locator('.panel .item', { hasText: 'Countdown' }).click();
   await expect(page.locator('.panel .time')).toHaveCount(2);
   await expect(page.locator('.panel .time').first()).toContainText(/\d/);
   await page.locator('.panel .sign').click();

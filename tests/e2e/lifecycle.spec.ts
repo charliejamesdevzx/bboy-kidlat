@@ -47,7 +47,7 @@ test('a hidden tab stops the loop and audio, then picks up without a jump', asyn
 test('relax mode hides the HUD and a tap returns', async ({ page }) => {
   await start(page);
   await page.locator('.tools button').last().click();
-  await page.locator('.panel .item').nth(6).click();
+  await page.locator('.panel .item', { hasText: 'Pahinga' }).click();
   expect(await mode(page)).toBe('relax');
   await expect(page.locator('.hud')).toHaveClass(/off/);
   await advance(page, 8);
