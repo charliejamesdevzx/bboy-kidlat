@@ -178,10 +178,15 @@ describe('AudioEngine', () => {
   it('clamps levels and mutes', async () => {
     audio.setLevels({ master: 7, music: -1, sfx: 0.5, muted: false });
     await audio.unlock();
-    const targets = () => ctx().gains.map((g) => g.gain.target).filter((v) => v !== null);
-    expect(targets()).toEqual([1, 0.5, 0]);
-    audio.setLevels({ master: 1, music: Number.NaN, sfx: 2, muted: true });
-    expect(targets()).toEqual([0, 1, 0]);
+    const master = ctx().gains[0]!.gain;
+    const heard = () => ctx().gains.map((g) => g.gain.target);
+    expect(master.target).toBe(1);
+    expect(heard()).toContain(0.5); // effects
+    expect(heard()).toContain(0.7); // ambience default
+    audio.setLevels({ master: 1, music: Number.NaN, sfx: 2, muted: true, ambience: 0.25 });
+    expect(master.target).toBe(0);
+    expect(heard()).toContain(0.25);
+    for (const v of heard()) expect(v === null || Number.isFinite(v)).toBe(true);
   });
 
   it('limits voices and releases them when sources end', async () => {

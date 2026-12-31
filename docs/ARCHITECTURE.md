@@ -20,7 +20,7 @@ Both implement the `World` interface in `engine/world.ts`, so fireworks do not c
 | `src/world` | World Fireworks Festival: scores, choreography engine, skylines, performances, picker and passport |
 | `src/scene` | Sky, city, bridge, water and foreground props |
 | `src/audio` | Web Audio synthesis: booms, signature sounds, music |
-| `src/modes` | Director, Grand Finale, countdown, achievements |
+| `src/modes` | Director, Grand Finale, Living Sky, Sky Orchestra, wishes, achievements |
 | `src/ui` | App controller, panels, sachet tray, greeting card, DOM helpers, CSS |
 | `src/share` | Share-link encoding and validation |
 | `src/storage` | Save data |
@@ -43,11 +43,19 @@ All timing goes through the scheduler rather than `setTimeout`, so pause and slo
 - `venue.ts` draws the skyline from paths in `skylines.ts`. Over Cebu, the landmark appears as a drawing in light instead.
 - `run.ts` performs one show and gives its length. `App.travel` strings them into a tour.
 
+### One clock
+
+The scheduler counts frames and the audio hardware counts samples, so over a long show the two part. `AudioEngine.songTime()` gives the position of the music as it is heard, including the output delay the browser reports. `App.tick` passes it to `follow()` in `engine/sync.ts`, which runs the show slightly faster or slower to close small gaps. A picture that falls behind catches up at once; sound that falls far behind is moved to the picture. With sound off or blocked, the show runs on its own clock.
+
 ## Rendering
 
 Particles live in fixed-size pools and are drawn as instanced geometry; only changed ranges are uploaded. The CPU writes each particle's starting values and the shaders in `engine/shaders.ts` animate it. Post-processing is bloom plus a final pass.
 
 There are three quality tiers (low, medium, high), chosen from core count, memory, texture size and whether the device looks like a phone. In Auto, slow frames first lower the render resolution, then the tier. It never steps back up, so it cannot oscillate. An idle sky renders at half rate and the loop stops while the tab is hidden.
+
+## Skies and swarms
+
+`scene/cosmos.ts` draws the portal, galaxy and planets as one full-sky shader that exists only while a show uses it. `scene/swarm.ts` draws the drones as one instanced mesh and moves each light between drawings in `world/formations.ts`. Both are optional on `World`, and leaving a show, changing venue or calling `setNight(1)` puts them away.
 
 ## Living Sky
 
@@ -61,11 +69,19 @@ The same uniforms carry the mood of the show (`uMood`, `uEnergy`, `uCheer`): the
 
 ## Audio
 
-Everything is synthesised with the Web Audio API, starting after the first button press. There are no audio files. The Grand Finale is 24 bars at 128 BPM, and `modes/finale.ts` cuts its shots to those bars.
+Everything is synthesised with the Web Audio API, starting after the first button press. There are no audio files.
+
+- `synth.ts` makes single sounds, `instruments.ts` builds voices from them, `kit.ts` turns a written score into a running track. The pieces are in `abroad-tracks.ts`, `home-tracks.ts` and `music.ts`. One six-note theme (`MOTIF`) belongs to Cebu and returns through the finale.
+- `mix.ts` is the signal chain. Music, effects, booms, interface, waterfront and player instruments each have a bus. The music bus trims the lowest bass, lifts the range small speakers can play and adds a little width that cancels in mono. All buses meet in a gentle compressor and a limiter. Big booms dip the music by 2.5 dB.
+- A listening mode (phone speaker, headphones, night) is another set of numbers for the same chain. Automatic picks the phone curve on phones.
+
+The Grand Finale is 24 bars at 128 BPM, and `modes/finale.ts` cuts its shots to those bars.
 
 ## Untrusted input
 
 - **Share links** (`#lab=`, `#show=`, `#bati=`) are base64url JSON, at most 1400 characters. `share/codec.ts` checks every field, clamps numbers, strips control characters and angle brackets, and rejects anything else. They are encoded, not encrypted.
+- **Sky Orchestra songs** (`#o=`) are packed bytes. `share/orchestra-codec.ts` rejects the whole link if any note, time or instrument is out of range. Up to six songs are saved under their own key.
+- **Wishes** and the midnight message are trimmed, shown as text and kept in memory only.
 - **Save data** is one localStorage key, `bboy-kidlat.v1`. `storage/store.ts` rebuilds it field by field and falls back to defaults. If storage is blocked the toy still runs.
 - **DOM text** is inserted as text nodes by `h()`.
 

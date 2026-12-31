@@ -2,6 +2,7 @@ import type { Field } from './field';
 import type { FxHost } from './host';
 import type { Vec3 } from './particle';
 import type { EnvArt } from '../world/pen';
+import type { Swarm } from '../scene/swarm';
 import type { Glow } from '../world/venue';
 
 export type Tier = 'low' | 'medium' | 'high';
@@ -9,6 +10,8 @@ export type QualityPref = 'auto' | Tier;
 
 export interface Pose { x: number; y: number; z: number; lx: number; ly: number; lz: number; zoom?: number }
 export const HOME: Pose = { x: 0, y: 7, z: 70, lx: 0, ly: 23, lz: -30, zoom: 1 };
+
+export interface CosmosState { portal: number; galaxy: number; planets: number; gold: number }
 
 export interface VisualPrefs { reduceMotion: boolean; reduceFlash: boolean; shake: boolean; bloom: boolean; density: number }
 
@@ -25,6 +28,10 @@ export interface World extends FxHost {
   /** Ease the camera to a pose over roughly `seconds`. */
   shot(pose: Pose, seconds: number): void;
   setParty(amount: number): void;
+  /** Lights that hold formation in the sky. Null puts them away. */
+  setSwarm?(s: Swarm | null): void;
+  /** UNIVERSE BREAKER's sky, each part 0..1 and eased by the world. Null brings the ordinary night back. */
+  setCosmos?(c: CosmosState | null): void;
   /** Travel: swap Cebu for a destination (or, with `solid` false, draw its landmark in light over Cebu). null goes home. */
   setVenue(art: EnvArt | null, solid?: boolean): void;
   /** Architectural lighting of the current destination. */

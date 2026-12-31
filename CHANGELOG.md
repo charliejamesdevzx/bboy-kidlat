@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.0.0 - 2026-12-31: Symphony Beyond the Sky
+
+- One clock: during a performance the picture follows the position of the music itself, so the two cannot drift apart.
+- New original music for the destinations, with one theme for Cebu that returns through the finale.
+- New mix: separate levels for music, fireworks and the waterfront, and a listening choice for phone speakers, headphones or night.
+- One Sky, One World is now 98 seconds: twelve acts, a silence, a count from five, midnight, and lanterns.
+- Three new shows: Drone Symphony, Golden Heaven and Universe Breaker.
+- Sky Orchestra: every firework is an instrument, in time and in key.
+- A Thousand Wishes: write a wish and let it go as a lantern. It is never stored or sent.
+- The countdown can start from 30 seconds and carry your own message.
+
 ## 3.0.0 - 2026-12-31: Living Sky
 
 - Living Sky: play with fireworks that are already open. Drag to bend them, pinch to grow or shrink them, draw a circle for a galaxy or a line for a curtain, tap for a surprise. Everything also works from buttons and the keyboard.

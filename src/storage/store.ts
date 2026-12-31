@@ -1,4 +1,4 @@
-import type { AudioLevels } from '../audio';
+import type { AudioLevels, ListeningMode } from '../audio';
 import type { QualityPref } from '../engine/world';
 import { ACHIEVEMENTS } from '../modes/achievements';
 import { byId } from '../fireworks/catalog';
@@ -22,7 +22,7 @@ export const MAX_LABS = 12;
 
 export function defaults(reduced = false): Save {
   return {
-    settings: { lang: 'fil', quality: 'auto', audio: { master: 0.8, music: 0.6, sfx: 0.9, muted: false }, density: 1, reduceMotion: reduced, reduceFlash: reduced, shake: !reduced, bloom: true },
+    settings: { lang: 'fil', quality: 'auto', audio: { master: 0.8, music: 0.6, sfx: 0.9, muted: false, ambience: 0.7, mode: 'auto' }, density: 1, reduceMotion: reduced, reduceFlash: reduced, shake: !reduced, bloom: true },
     achievements: [], seen: [], lab: { ...DEFAULT_LAB }, labs: [], show: { cells: [] }, stamps: [], faves: [], abroad: true, taught: false,
   };
 }
@@ -45,7 +45,7 @@ export function parseSave(raw: string | null, reduced = false): Save {
   return {
     settings: {
       lang: oneOf(s.lang, ['en', 'fil', 'ceb'], q.lang), quality: oneOf(s.quality, ['auto', 'low', 'medium', 'high'], q.quality),
-      audio: { master: unit(a.master, 0.8), music: unit(a.music, 0.6), sfx: unit(a.sfx, 0.9), muted: bool(a.muted, false) },
+      audio: { master: unit(a.master, 0.8), music: unit(a.music, 0.6), sfx: unit(a.sfx, 0.9), muted: bool(a.muted, false), ambience: unit(a.ambience, 0.7), mode: oneOf<ListeningMode>(a.mode, ['auto', 'speaker', 'headphones', 'night'], 'auto') },
       density: Math.max(0.3, unit(s.density, 1)), reduceMotion: bool(s.reduceMotion, q.reduceMotion), reduceFlash: bool(s.reduceFlash, q.reduceFlash), shake: bool(s.shake, q.shake), bloom: bool(s.bloom, true),
     },
     achievements: ids(j.achievements, (x) => ACHIEVEMENTS.some((y) => y.id === x)),

@@ -61,6 +61,34 @@ export interface FilterSpec {
   q?: number;
 }
 
+/** Loudness of each harmonic, starting with the fundamental: one oscillator, a whole instrument's body. */
+export const WAVES = {
+  piano: [1, 0.5, 0.28, 0.2, 0.1, 0.09, 0.03, 0.04],
+  cello: [0.8, 1, 0.6, 0.5, 0.42, 0.25, 0.2, 0.14, 0.1, 0.08],
+  violin: [1, 0.7, 0.75, 0.55, 0.4, 0.32, 0.24, 0.18, 0.12, 0.1, 0.07],
+  brass: [0.7, 0.9, 1, 0.85, 0.65, 0.5, 0.36, 0.25, 0.17, 0.1],
+  horn: [1, 0.75, 0.45, 0.2, 0.09, 0.04],
+  flute: [1, 0.28, 0.12, 0.04, 0.02],
+  plucked: [1, 0.72, 0.5, 0.42, 0.2, 0.22, 0.12, 0.1, 0.06],
+  nylon: [1, 0.45, 0.35, 0.12, 0.1, 0.05],
+  reed: [0.9, 0.35, 1, 0.3, 0.75, 0.22, 0.4, 0.12, 0.2],
+  glass: [1, 0, 0.32, 0, 0.12, 0, 0.05],
+} as const;
+export type Wave = keyof typeof WAVES;
+
+const waveCache = new WeakMap<BaseAudioContext, Map<Wave, PeriodicWave>>();
+function periodic(ctx: BaseAudioContext, name: Wave): PeriodicWave {
+  let made = waveCache.get(ctx);
+  if (!made) waveCache.set(ctx, (made = new Map()));
+  let w = made.get(name);
+  if (!w) {
+    const sines = new Float32Array([0, ...WAVES[name]]);
+    w = ctx.createPeriodicWave(new Float32Array(sines.length), sines);
+    made.set(name, w);
+  }
+  return w;
+}
+
 interface CommonOpts {
   /** Start time on the context clock. */
   t: number;
@@ -81,6 +109,8 @@ export interface ToneOpts extends CommonOpts {
   /** Seconds taken to reach `to` (defaults to the whole duration). */
   glide?: number;
   type?: OscillatorType;
+  /** A harmonic recipe from WAVES instead of a plain `type`. */
+  wave?: Wave;
   detune?: number;
   vibrato?: { rate: number; depth: number };
 }
@@ -109,7 +139,8 @@ export class Group {
   tone(o: ToneOpts): void {
     const osc = this.ctx.createOscillator();
     const t = Math.max(0, o.t);
-    osc.type = o.type ?? 'sine';
+    if (o.wave && typeof this.ctx.createPeriodicWave === 'function') osc.setPeriodicWave(periodic(this.ctx, o.wave));
+    else osc.type = o.type ?? 'sine';
     osc.frequency.setValueAtTime(Math.max(1, o.freq), t);
     if (o.to !== undefined) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t + (o.glide ?? o.dur));

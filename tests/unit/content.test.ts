@@ -11,8 +11,9 @@ describe('catalogue', () => {
     expect(Object.keys(EFFECTS).sort()).toEqual(FIREWORKS.map((f) => f.id).sort());
   });
 
-  it('every firework has its own signature sound', () => {
-    expect(Object.keys(SIGNATURES).sort()).toEqual(FIREWORKS.map((f) => f.id).sort());
+  it('every firework has its own signature sound, and shows add only these', () => {
+    const show = ['chrysanthemum', 'lantern', 'lightning', 'phoenix', 'portal'];
+    expect(Object.keys(SIGNATURES).sort()).toEqual([...FIREWORKS.map((f) => f.id), ...show].sort());
   });
 
   it('has unique ids and names, and complete metadata', () => {

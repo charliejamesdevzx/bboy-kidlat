@@ -57,7 +57,7 @@ test('the simulated countdown leads into the finale', async ({ page }) => {
   await page.locator('.panel .item', { hasText: 'Countdown' }).click();
   await expect(page.locator('.panel .time')).toHaveCount(2);
   await expect(page.locator('.panel .time').first()).toContainText(/\d/);
-  await page.locator('.panel .sign').click();
+  await page.locator('.panel .sign').first().click();
   expect(await mode(page)).toBe('count');
   await advance(page, 12.5);
   await expect.poll(() => mode(page)).toBe('finale');

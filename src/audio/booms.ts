@@ -70,6 +70,11 @@ export function playBoom(g: Group, kind: BoomKind, size: number, t: number): voi
     filter: { type: 'highpass', freq: 1800 },
   });
 
+  // Big ones come back once, softer and duller, off the buildings across the water.
+  if (size >= 1.1 || kind === 'heavy' || kind === 'thunder') {
+    g.noise({ t: t + 0.6 * vary(0.2), buffer: 'brown', dur: 1.1 * stretch, gain: 0.16 * level, attack: 0.09, filter: { type: 'lowpass', freq: 850 * vary(0.2), to: 240 } });
+  }
+
   if (kind === 'ring') {
     g.tone({ t, freq: 740 * pitch, to: 660 * pitch, dur: 0.9, gain: 0.09 });
     g.tone({ t, freq: 1117 * pitch, dur: 0.6, gain: 0.05 });

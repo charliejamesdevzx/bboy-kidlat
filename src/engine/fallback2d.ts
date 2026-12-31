@@ -4,7 +4,9 @@ import { ParticlePool, STRIDE, positionAt, unpackKind, type RGB, type Style, typ
 import { createRng } from './rng';
 import { paint } from '../world/venue-paint';
 import type { EnvArt } from '../world/pen';
-import { HOME, type Tier, type VisualPrefs, type World } from './world';
+import type { Swarm } from '../scene/swarm';
+import { easeCosmos, HEART, planetAt, skyPoint } from '../scene/cosmos';
+import { HOME, type CosmosState, type Tier, type VisualPrefs, type World } from './world';
 
 const CAP = 2600;
 const css = (r: number, g: number, b: number, a: number): string => {
@@ -24,7 +26,10 @@ export class Fallback2D implements World {
   private bg: HTMLCanvasElement | null = null;
   private art: EnvArt | null = null;
   private w = 1; private h = 1; private f = 1;
-  private haze = 0; private glowCol: RGB = [0, 0, 0]; private strength = 1;
+  private swarm: Swarm | null = null;
+  private cosmos: CosmosState = { portal: 0, galaxy: 0, planets: 0, gold: 0 };
+  private cosmosGoal: CosmosState | null = null;
+  private haze = 0; private glowCol: RGB = [0, 0, 0]; private strength = 1; private still = false;
   private readonly pitch = Math.atan2(HOME.ly - HOME.y, HOME.z - HOME.lz);
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly now: () => number) {
@@ -41,13 +46,16 @@ export class Fallback2D implements World {
   glitch(): void { /* no post-processing here */ }
   shot(): void { /* fixed camera */ }
   setParty(): void { /* no bridge lights here */ }
-  setVenue(art: EnvArt | null): void { this.art = art; this.bg = this.paintBackdrop(); }
+  setCosmos(c: CosmosState | null): void { this.cosmosGoal = c ? { ...c } : null; }
+  setVenue(art: EnvArt | null): void { this.cosmosGoal = null; this.setSwarm(null); this.art = art; this.bg = this.paintBackdrop(); }
   glow(): void { /* windows stay as painted */ }
-  setNight(): void { /* the backdrop is painted once */ }
+  setSwarm(s: Swarm | null): void { if (s !== this.swarm) { this.swarm?.dispose(); this.swarm = s; } }
+  /** The backdrop is painted once; 1 means a show is over, so its sky and lights come down. */
+  setNight(sky: number): void { if (sky >= 1) { this.cosmosGoal = null; this.setSwarm(null); } }
   setExposure(): void { /* trails are fixed here */ }
   setCamera(exposure: number): void { this.exposure = exposure; }
   setQuality(): void { /* one level */ }
-  setPrefs(p: VisualPrefs): void { this.density = 0.32 * p.density; this.strength = p.reduceFlash ? 0.25 : 1; }
+  setPrefs(p: VisualPrefs): void { this.density = 0.32 * p.density; this.still = p.reduceMotion; this.strength = p.reduceFlash ? 0.25 : 1; }
 
   private project(x: number, y: number, z: number): [number, number, number] {
     const dy = y - HOME.y; const dz = HOME.z - z;
@@ -110,6 +118,7 @@ export class Fallback2D implements World {
     const g = this.g; const now = this.now(); const d = this.pool.data;
     g.globalCompositeOperation = 'source-over';
     if (this.bg) g.drawImage(this.bg, 0, 0);
+    if (easeCosmos(this.cosmos, this.cosmosGoal, dt, this.still)) this.drawCosmos();
     g.globalCompositeOperation = 'lighter';
     this.haze *= Math.exp(-dt * 2.4); this.field.update(dt);
     if (this.haze > 0.01) { g.fillStyle = css(this.glowCol[0] * 0.3, this.glowCol[1] * 0.3, this.glowCol[2] * 0.3, this.haze); g.fillRect(0, 0, this.w, this.h); }
@@ -131,6 +140,41 @@ export class Fallback2D implements World {
       g.beginPath(); g.moveTo(x, y); g.lineTo(x2 + 0.01, y2); g.stroke();
       if (i % 3 === 0 && y < hy) { g.strokeStyle = css(m(0), m(1), m(2), fade * 0.18); const ry = hy + (hy - y) * 0.4; g.beginPath(); g.moveTo(x, ry); g.lineTo(x, ry + 9); g.stroke(); }
     }
+    this.drawSwarm(dt);
+  }
+
+  /** The universe without shaders: a deep gradient, fixed stars, a ring for the portal and four round planets. */
+  private drawCosmos(): void {
+    const g = this.g; const { portal, galaxy, planets } = this.cosmos;
+    const c = skyPoint(0, HEART, this.halfW, this.topY); const [cx, cy] = this.project(c.x, c.y, BURST_Z);
+    const sea = this.project(0, 0, -165)[1]; const R = Math.max(this.w, this.h);
+    if (galaxy > 0) {
+      const fill = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.75);
+      fill.addColorStop(0, '#6a4a5e'); fill.addColorStop(0.18, '#251f56'); fill.addColorStop(0.55, '#0a0d2a'); fill.addColorStop(1, '#02030b');
+      g.globalAlpha = galaxy; g.fillStyle = fill; g.fillRect(0, 0, this.w, sea);
+      const r = createRng(7); g.fillStyle = '#dfe6ff';
+      for (let i = 0; i < 220; i++) g.fillRect(r() * this.w, r() * sea, 1 + r(), 1 + r());
+    }
+    if (portal > 0 && galaxy < 0.9) {
+      g.globalAlpha = portal * (1 - galaxy); g.lineWidth = 6; g.strokeStyle = '#e6b35a';
+      g.beginPath(); g.arc(cx, cy, portal * R * 0.16, 0, 7); g.stroke();
+    }
+    ['#b89260', '#3f86a8', '#8a8a98', '#a2525c'].forEach((col, i) => {
+      const p = planetAt(i, this.halfW, this.topY); const [x, y, k] = this.project(p.x, p.y, BURST_Z);
+      g.globalAlpha = planets; g.fillStyle = col; g.beginPath(); g.arc(x, y, p.r * k, 0, 7); g.fill();
+      if (i === 0) { g.lineWidth = 3; g.strokeStyle = '#d8c28e'; g.beginPath(); g.ellipse(x, y, p.r * k * 1.9, p.r * k * 0.55, -0.36, 0, 7); g.stroke(); }
+    });
+    g.globalAlpha = 1;
+  }
+
+  private drawSwarm(dt: number): void {
+    if (!this.swarm) return;
+    this.swarm.update(dt, { halfW: this.halfW, topY: this.topY, dpr: 1, reduceMotion: this.still });
+    const p = this.swarm.points?.(); if (!p) return;
+    for (let i = 0; i + 5 < p.length; i += 6) {
+      const [x, y, k] = this.project(p[i]!, p[i + 1]!, p[i + 2]!); const d = Math.max(1.5, k * 0.5);
+      this.g.fillStyle = css(p[i + 3]!, p[i + 4]!, p[i + 5]!, 1); this.g.fillRect(x - d / 2, y - d / 2, d, d);
+    }
   }
 
   toWorld(cx: number, cy: number): Vec3 {
@@ -142,6 +186,6 @@ export class Fallback2D implements World {
   }
   hitsMoon(cx: number, cy: number): boolean { return Math.hypot(cx - this.w * 0.22, cy - this.h * 0.2) < 34; }
   capture(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; c.getContext('2d')!.drawImage(this.canvas, 0, 0); return c; }
-  clear(): void { this.pool.clear(); this.haze = 0; this.field.clear(); }
+  clear(): void { this.setSwarm(null); this.cosmosGoal = null; this.cosmos = { portal: 0, galaxy: 0, planets: 0, gold: 0 }; this.pool.clear(); this.haze = 0; this.field.clear(); }
   dispose(): void { this.clear(); }
 }

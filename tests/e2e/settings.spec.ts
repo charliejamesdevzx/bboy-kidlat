@@ -28,10 +28,10 @@ test('language switches from the settings panel', async ({ page }) => {
 test('settings persist across a reload', async ({ page }) => {
   await start(page);
   await openSettings(page);
-  await page.locator('.panel select').nth(1).selectOption('low');
+  await page.locator('#quality').selectOption('low');
   await page.locator('.panel input[type="range"]').nth(0).fill('0.35');
   await page.locator('.panel input[type="range"]').nth(1).fill('0.1');
-  await page.locator('.panel input[type="range"]').nth(3).fill('0.5');
+  await page.locator('.panel input[type="range"]').nth(4).fill('0.5');
   const boxes = page.locator('.panel input[type="checkbox"]');
   await boxes.nth(0).uncheck();
   await boxes.nth(3).uncheck();

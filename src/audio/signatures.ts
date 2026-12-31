@@ -425,6 +425,37 @@ export const SIGNATURES: Readonly<Record<string, Sting>> = {
     ([[0, 65], [0.3, 68], [0.4, 70], [0.72, 72], [1.02, 75], [1.12, 77]] as const).forEach(([d, n]) => { brass(g, t + d, n, 0.22, 0.06); brass(g, t + d, n - 5, 0.22, 0.035); });
     for (let i = 0; i < 6; i++) click(g, t + i * 0.2 + (i % 2 ? 0.07 : 0), 7000, 0.12);
   },
+  // One round bloom: everything opens together and is gone.
+  chrysanthemum(g, t) {
+    g.tone({ t, freq: 140, to: 60, dur: 0.3, gain: 0.3 });
+    g.noise({ t, dur: 0.5, gain: 0.2, attack: 0.09, filter: { type: 'bandpass', freq: 1200, to: 3200, q: 0.8 } });
+    for (const n of [74, 78, 81, 86]) g.bell(t + 0.06, hz(n), 1.3, 0.07);
+  },
+  // Dry and jagged: three cracks, then the air rolling.
+  lightning(g, t) {
+    [0, 0.07, 0.19].forEach((at, i) => g.noise({ t: t + at, dur: 0.05, gain: i === 2 ? 0.6 : 0.35, attack: 0.001, filter: { type: 'highpass', freq: 2600 } }));
+    g.noise({ t: t + 0.22, dur: 0.3, gain: 0.3, filter: { type: 'bandpass', freq: 1500, to: 300, q: 0.7 } });
+    g.noise({ t: t + 0.3, buffer: 'brown', dur: 1.5, gain: 0.3, chop: 5.5, release: 1, filter: { type: 'lowpass', freq: 500, to: 160 } });
+  },
+  // Three wingbeats, then a climbing horn call.
+  phoenix(g, t) {
+    for (let i = 0; i < 3; i++) g.noise({ t: t + i * 0.36, buffer: 'brown', dur: 0.34, gain: 0.3 + i * 0.05, attack: 0.16, filter: { type: 'bandpass', freq: 450, to: 1100, q: 0.9 } });
+    [62, 69, 74, 81].forEach((n, i) => g.tone({ t: t + 1.05 + i * 0.17, freq: hz(n), dur: i === 3 ? 1.4 : 0.3, gain: 0.08, wave: 'brass', attack: 0.05, release: 0.2 }));
+    g.noise({ t: t + 1.5, dur: 1.2, gain: 0.07, attack: 0.5, filter: { type: 'highpass', freq: 4000 } });
+  },
+  // Two voices sliding through each other, and a ring that closes.
+  portal(g, t) {
+    g.tone({ t, freq: 220, to: 660, dur: 1.5, gain: 0.09, attack: 0.5, chop: 9, vibrato: { rate: 7, depth: 9 } });
+    g.tone({ t, freq: 990, to: 330, dur: 1.5, gain: 0.06, attack: 0.5, chop: 13, type: 'triangle' });
+    g.noise({ t: t + 0.4, dur: 1.1, gain: 0.09, attack: 0.9, filter: { type: 'bandpass', freq: 400, to: 2600, q: 5 } });
+    g.bell(t + 1.5, hz(69), 1.6, 0.12);
+  },
+  // Lanterns let go: warm, sparse and quiet, nothing with an edge.
+  lantern(g, t) {
+    g.noise({ t, buffer: 'brown', dur: 2.6, gain: 0.08, attack: 1.2, filter: { type: 'bandpass', freq: 500, q: 0.7 } });
+    [69, 74, 78, 81].forEach((n, i) => g.tone({ t: t + 0.2 + i * 0.55, freq: hz(n), dur: 1.6, gain: 0.07, wave: 'horn', attack: 0.3 }));
+    g.bell(t + 2.4, hz(86), 1.4, 0.03);
+  },
   ...WORLD_SIGNATURES,
   continue(g, t) {
     for (const at of [0, 0.09, 0.17, 0.28, 0.35, 0.47, 1.45, 1.52, 1.6, 1.68, 1.75, 1.83, 1.9]) {

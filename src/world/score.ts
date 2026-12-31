@@ -1,21 +1,26 @@
 /**
  * The contract between music and choreography. A show and its track share a tempo,
  * a length and an energy curve, so both can be written separately and still agree.
- * Every arc ends the same way: the last big hit lands on the downbeat of bar `bars - 2`,
- * then two bars ring out.
+ * Every arc ends the same way: the last big hit lands on the downbeat of bar `hitBar(id)`,
+ * then the music rings out for `coda` bars (two unless a show has something left to say).
  */
 export interface Score {
   bpm: number;
   bars: number;
   /** One number per bar: 0 = silence, 1 = everything. */
   arc: readonly number[];
+  /** Bars from the last big hit to the end. */
+  coda: number;
 }
 
 export const DEST_IDS = ['nagaoka', 'hanabi', 'dubai', 'sydney', 'singapore', 'london', 'paris', 'hongkong', 'seoul', 'rio', 'montreal', 'liuyang', 'rhine', 'newyork', 'taipei', 'cebu'] as const;
 export type DestId = (typeof DEST_IDS)[number];
-export type ShowId = DestId | 'onesky' | 'best';
+/** Performances that are not a place on the map. */
+export const SPECIAL_IDS = ['golden', 'drones', 'universe'] as const;
+export type SpecialId = (typeof SPECIAL_IDS)[number];
+export type ShowId = DestId | SpecialId | 'onesky' | 'best';
 
-const s = (bpm: number, ...arc: number[]): Score => ({ bpm, bars: arc.length, arc });
+const s = (bpm: number, ...arc: number[]): Score => ({ bpm, bars: arc.length, arc, coda: 2 });
 
 export const SCORES: Record<ShowId, Score> = {
   nagaoka: s(80, 0.1, 0.2, 0.3, 0.45, 0.6, 0.5, 0.2, 0.55, 0.75, 0.9, 1, 0.3),
@@ -34,13 +39,35 @@ export const SCORES: Record<ShowId, Score> = {
   newyork: s(120, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.7, 0.4, 0.5, 0.6, 0.75, 0.85, 0.9, 0.95, 1, 0.3),
   taipei: s(110, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.5, 0.35, 0.55, 0.7, 0.85, 0.95, 1, 0.3),
   cebu: s(112, 0.15, 0.2, 0.3, 0.45, 0.6, 0.65, 0.7, 0.75, 0.4, 0.3, 0.4, 0.55, 0.7, 0.8, 0.25, 0.85, 0.9, 0.95, 1, 0.3),
-  // One Sky, One World: twelve acts. 1-3 quiet Cebu, 4-7 Japan, 8-10 towers, 11-14 harbours, 15-17 romance,
-  // 18-20 carnival, 21-22 constellations (near silence), 23-25 home, sun and stars, 26-27 lightning, 28 one held breath, 29 "2027", 30 and after: lanterns.
-  onesky: s(90, 0.05, 0.1, 0.2, 0.35, 0.45, 0.5, 0.45, 0.55, 0.65, 0.7, 0.65, 0.7, 0.75, 0.8, 0.45, 0.5, 0.5, 0.75, 0.85, 0.9, 0.2, 0.15, 0.4, 0.55, 0.65, 0.85, 0.95, 0.2, 1, 0.3),
+  // GOLDEN HEAVEN: 0-3 dark water and one falling ember, 4-6 first willows, 7-8 stillness, 9-11 layers left and right,
+  // 12-13 near silence, 14-15 gathering, 16 the sky falls in gold and keeps falling through a four-bar coda.
+  golden: { ...s(66, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.45, 0.2, 0.15, 0.5, 0.65, 0.7, 0.2, 0.1, 0.6, 0.85, 1, 0.5, 0.3, 0.15), coda: 4 },
+  // DRONE SYMPHONY: a new formation every two bars from bar 2. 0-1 lights lift off, 2 parol, 4 butterfly, 6 whale, 8 jeepney,
+  // 10 heart (hushed), 12 globe, 14 phoenix, 16 dragon, 18 sun and three stars, 20 BBOY KIDLAT, 22 "2027" (hit), 23 landing.
+  drones: s(100, 0.15, 0.25, 0.4, 0.45, 0.45, 0.5, 0.5, 0.55, 0.65, 0.7, 0.3, 0.25, 0.5, 0.55, 0.7, 0.75, 0.75, 0.8, 0.8, 0.85, 0.9, 0.95, 1, 0.3),
+  // UNIVERSE BREAKER: 0-2 Cebu goes quiet, 3-5 stars gather, 6-7 the portal, 8 into the galaxy, 9-12 planets and constellations,
+  // 13-16 fireworks in orbit, 17-19 the phoenix crosses, 20 held breath, 21 climax, 22-24 golden dust, Cebu, "2027".
+  universe: { ...s(84, 0.1, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 0.45, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.95, 0.15, 1, 0.45, 0.35, 0.2), coda: 4 },
+  // ONE SKY, ONE WORLD, Symphony Edition: twelve acts (0-based bars). 0 silence before midnight, 3 Japan, 7 cities of light,
+  // 10 harbours, 13 romance, 16 festival of nations, 19 the living universe (hushed, then a crescendo), 23 homecoming,
+  // 25 Pilipinas, 28 half a bar of silence and then the count: 5 on the last beat of bar 28, 4-3-2-1 on the beats of bar 29,
+  // 30 midnight, 31 Pag-asa (gentle), 34 Padayon.
+  onesky: { ...s(88, 0.05, 0.1, 0.2, 0.35, 0.45, 0.55, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.8, 0.45, 0.5, 0.5, 0.75, 0.85, 0.9, 0.2, 0.35, 0.65, 0.85, 0.4, 0.5, 0.65, 0.75, 0.85, 0.1, 0.25, 1, 0.4, 0.3, 0.25, 0.2, 0.1), coda: 6 },
   // BEST OF BBOY KIDLAT, 45 seconds: 0-3 Japan, 4-6 the great harbour, 7-10 Living Sky (hushed, the player's turn),
   // 11-13 Midnight Singularity, 14-15 the sky tears through many cities, 16-18 home to Cebu, 19 the grand hit, 20 ringing out.
   best: s(112, 0.15, 0.3, 0.5, 0.7, 0.75, 0.85, 0.9, 0.35, 0.25, 0.4, 0.5, 0.6, 0.7, 0.85, 0.55, 0.9, 0.8, 0.9, 0.95, 1, 0.3),
 };
 
+/** 0-based bar whose downbeat carries the last big hit. */
+export const hitBar = (id: ShowId): number => SCORES[id].bars - SCORES[id].coda;
 export const barSecs = (id: ShowId): number => 240 / SCORES[id].bpm;
 export const showSecs = (id: ShowId): number => SCORES[id].bars * barSecs(id);
+
+/** The original compositions, by name. */
+export const TRACK_TITLES: Record<ShowId, string> = {
+  nagaoka: 'Phoenix of a Thousand Wishes', hanabi: 'Flowers of Eternity', dubai: 'Crown Above the Clouds', sydney: 'Harbour of Tomorrow',
+  singapore: 'Lion City Frequency', london: 'The Midnight Crown', paris: 'Lumière du Cœur', hongkong: 'Dragon Across Victoria', seoul: 'Midnight Dreamscape',
+  rio: 'Carnaval das Estrelas', montreal: 'Aurora in Motion', liuyang: 'Dynasty of Light', rhine: 'Castles Beneath the Stars', newyork: 'Liberty Rising',
+  taipei: 'Midnight Ascension', cebu: 'Padayon — Bagong Taon, Bagong Pag-asa', golden: 'A Thousand Falling Stars', drones: 'Drone Symphony',
+  universe: 'Symphony of the Cosmos', onesky: 'One Sky, One World', best: 'Best of BBOY KIDLAT',
+};

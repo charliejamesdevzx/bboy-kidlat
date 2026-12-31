@@ -31,7 +31,7 @@ describe('parseSave', () => {
       show: { cells: 'no' },
     });
     expect(s.settings).toMatchObject({ lang: 'fil', quality: 'auto', density: 0.3, bloom: true, reduceFlash: false });
-    expect(s.settings.audio).toEqual({ master: 1, music: 0, sfx: 0.9, muted: false });
+    expect(s.settings.audio).toEqual({ ambience: 0.7, mode: 'auto', master: 1, music: 0, sfx: 0.9, muted: false });
     expect(s.achievements).toEqual(['first']);
     expect(s.seen).toEqual(['opus']);
     expect(s.lab).toEqual(DEFAULT_LAB);

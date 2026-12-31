@@ -9,7 +9,8 @@ import type { App } from './app';
 import { h, icon, type Child } from './dom';
 import { sachet } from './sachet';
 
-export type PanelId = 'menu' | 'collection' | 'lab' | 'composer' | 'countdown' | 'greeting' | 'awards' | 'settings' | 'mundo' | 'place';
+export type PanelId = 'menu' | 'collection' | 'lab' | 'composer' | 'countdown' | 'greeting' | 'awards' | 'settings' | 'mundo' | 'place' | 'wish';
+const MODES = ['auto', 'speaker', 'headphones', 'night'] as const;
 const NAMES = ['Bagyong Ligaya', 'Kilig Cannon', 'Puso ng Sugbo', 'Walang Tulugan', 'Isa Pa Daw', 'Buhos Biyaya', 'Aray Ko Beh', 'Huling El Bimbo-m'];
 
 const btn = (label: string, click: () => void, cls = 'sign quiet'): HTMLButtonElement => h('button', { type: 'button', class: cls, click }, label);
@@ -25,6 +26,7 @@ export function panel(app: App, id: PanelId): { title: string; body: Child[] } {
     case 'awards': return { title: t('awards'), body: awards(app) };
     case 'settings': return { title: t('settings'), body: settings(app) };
     case 'mundo': return { title: t('tour'), body: app.fest ? app.fest.mundo(app) : loading(app, id) };
+    case 'wish': return { title: t('wish'), body: wish(app) };
     case 'place': return { title: byId(app.place)!.name, body: app.fest ? app.fest.place(app, app.place) : loading(app, id) };
   }
 }
@@ -32,12 +34,19 @@ export function panel(app: App, id: PanelId): { title: string; body: Child[] } {
 function loading(app: App, id: PanelId): Child[] { void app.loadFest().then((f) => { if (f && app.panelId === id) app.open(id); }); return [h('p', {}, t('loading'))]; }
 
 function menu(app: App): Child[] {
-  const item = (k: Key, sub: Key, go: () => void): HTMLElement => h('button', { type: 'button', class: 'item', click: go }, h('span', {}, h('b', {}, t(k)), h('small', {}, t(sub))), icon('next'));
+  const item = (k: Key, sub: Key, go: () => void): HTMLElement => h('button', { type: 'button', class: 'item', 'data-id': k, click: go }, h('span', {}, h('b', {}, t(k)), h('small', {}, t(sub))), icon('next'));
   return [
     item('best', 'bestSub', () => void app.travel(['best'])),
     item('living', 'livingSub', () => app.living()),
+    item('orchestra', 'orchestraSub', () => { app.open(null); app.orchestra(); }),
     item('tour', 'tourSub', () => app.open('mundo')),
+    h('h3', {}, t('shows')),
+    item('drones', 'dronesSub', () => void app.travel(['drones'])),
+    item('golden', 'goldenSub', () => void app.travel(['golden'])),
+    item('universe', 'universeSub', () => void app.travel(['universe'])),
+    item('wish', 'wishSub', () => app.open('wish')),
     item('finale', 'finaleSub', () => app.finale()),
+    h('h3', {}, t('more')),
     item('collection', 'collectionSub', () => app.open('collection')),
     item('lab', 'labSub', () => app.open('lab')),
     item('composer', 'composerSub', () => app.open('composer')),
@@ -138,7 +147,15 @@ function composer(app: App): Child[] {
   ];
 }
 
+function wish(app: App): Child[] {
+  // Kept in memory only: a wish is nobody's data.
+  const text = h('textarea', { maxlength: LIMITS.message, rows: 3, placeholder: t('wishHint'), id: 'wish-text', input: () => { app.wishText = cleanText(text.value, LIMITS.message); } });
+  text.value = app.wishText;
+  return [h('p', {}, t('wishHelp')), field(t('wishLabel'), text, 'stack'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'sign', id: 'release', click: () => app.wish() }, t('release')))];
+}
+
 function countdown(app: App): Child[] {
+  const msg = h('input', { type: 'text', maxlength: 60, value: app.midnightText, placeholder: t('hny'), autocomplete: 'off', input: () => { app.midnightText = cleanText(msg.value, 60); } });
   const ph = h('div', { class: 'time' }); const loc = h('div', { class: 'time' });
   const tick = (): void => {
     if (!ph.isConnected && ph.dataset.on) { clearInterval(iv); return; }
@@ -147,7 +164,7 @@ function countdown(app: App): Child[] {
   };
   const iv = setInterval(tick, 500);
   queueMicrotask(tick);
-  return [h('h3', { style: 'margin-top:4px' }, t('ph')), ph, h('h3', {}, t('local')), loc, h('div', { class: 'row' }, btn(t('start10'), () => app.countdown(), 'sign'))];
+  return [h('h3', { style: 'margin-top:4px' }, t('ph')), ph, h('h3', {}, t('local')), loc, field(t('countMsg'), msg, 'stack'), h('div', { class: 'row' }, btn(t('start10'), () => app.countdown(), 'sign'), btn(t('start30'), () => app.countdown(30)))];
 }
 
 function greeting(app: App): Child[] {
@@ -170,14 +187,18 @@ function awards(app: App): Child[] {
 function settings(app: App): Child[] {
   const s = app.store.data.settings;
   const set = (fn: () => void): void => { fn(); app.applySettings(); };
+  const listening = select(s.audio.mode ?? 'auto', MODES, (v) => set(() => { s.audio.mode = v as typeof s.audio.mode; }), (v) => t(`m_${v}` as Key)); listening.id = 'listening';
+  const quality = select(s.quality, ['auto', 'low', 'medium', 'high'], (v) => set(() => { s.quality = v as typeof s.quality; }), (v) => t(`q_${v}` as Key)); quality.id = 'quality';
   return [
     field(t('language'), select(s.lang, LANGS.map((l) => l.id), (v) => { set(() => { s.lang = v as typeof s.lang; }); app.open('settings'); }, (v) => LANGS.find((l) => l.id === v)!.label)),
     h('h3', {}, t('sound')),
     field(t('volume'), slider(s.audio.master, 0, 1, 0.05, (v) => set(() => { s.audio.master = v; s.audio.muted = false; }))),
     field(t('music'), slider(s.audio.music, 0, 1, 0.05, (v) => set(() => { s.audio.music = v; }))), field(t('sfx'), slider(s.audio.sfx, 0, 1, 0.05, (v) => set(() => { s.audio.sfx = v; }))),
+    field(t('ambience'), slider(s.audio.ambience ?? 0.7, 0, 1, 0.05, (v) => set(() => { s.audio.ambience = v; }))),
+    field(t('listening'), listening),
     h('div', { class: 'row', style: 'margin-top:20px' }, btn(t('quiet'), () => { app.quiet(); app.open('settings'); })), h('p', {}, t('quietHelp')),
     h('h3', {}, t('quality')),
-    field(t('quality'), select(s.quality, ['auto', 'low', 'medium', 'high'], (v) => set(() => { s.quality = v as typeof s.quality; }), (v) => t(`q_${v}` as Key))),
+    field(t('quality'), quality),
     field(t('amount'), slider(s.density, 0.3, 1, 0.05, (v) => set(() => { s.density = v; }))),
     check(t('bloom'), s.bloom, (v) => set(() => { s.bloom = v; })), check(t('reduceFlash'), s.reduceFlash, (v) => set(() => { s.reduceFlash = v; })),
     check(t('reduceMotion'), s.reduceMotion, (v) => set(() => { s.reduceMotion = v; })), check(t('shake'), s.shake, (v) => set(() => { s.shake = v; })),

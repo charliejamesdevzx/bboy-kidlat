@@ -37,6 +37,7 @@ Press **SINDIHAN NA!**, then:
 | S | Slow motion |
 | W | World Tour |
 | L | Living Sky |
+| O | Sky Orchestra |
 | Right arrow, during a tour | Next destination |
 | Esc | Close a panel, skip the finale, leave Relax |
 
@@ -148,14 +149,17 @@ And **six are lihim**. We are not telling. The moon knows one, and so does your 
 - **Living Sky**: see above.
 - **Grand Finale**: 45 seconds, sound on.
 - **World Tour**: 16 destinations. *Express* is the signature shells in about a minute, *Festival* is five cities in about three, *Kumpleto* is all sixteen plus One Sky in under eleven. Travel to each skyline, or watch everything over Cebu. Pause, skip ahead or go home at any time.
-- **One Sky, One World**: the ultimate finale. Twelve acts, about 85 seconds, and it ends at home.
+- **One Sky, One World**: the ultimate finale. Twelve acts, 98 seconds, and it ends at home.
+- **Drone Symphony**, **Golden Heaven** and **Universe Breaker**: three shows that belong to no city.
+- **Sky Orchestra**: every firework is an instrument. Tap the sky and it stays in time and in key.
+- **A Thousand Wishes**: write a wish and it goes up as a lantern. It stays on your device and is not saved; the other lanterns are drawn by the game.
 - **Pasaporte**: watch a performance to the end and it gets stamped. Nothing is locked behind it.
 - **Museo**: each destination lists checked facts about the real event, kept apart from our own fiction. Sources: [docs/MUSEUM_SOURCES.md](docs/MUSEUM_SOURCES.md).
 - **Photo and director mode**: freeze, slow motion, camera positions or an automatic camera, exposure, trail length, long exposure, and frames for stories, squares and video. Records clips of up to 30 seconds where the browser can. Everything is saved on your device, nothing is uploaded.
 - **Quiet celebration** (in Settings): softer sound, gentler light, less motion.
 - **Fireworks Lab**: design your own (colours, pattern, spark shape, density, trail, glow, duration, sound), save up to 12, share by link.
 - **Show Composer**: arrange a 12-second show on a grid and share it.
-- **Countdown**: time to 2027 in the Philippines and where you are, plus a ten-second countdown into the finale. If you are playing when Philippine midnight approaches, the sky takes over.
+- **Countdown**: time to 2027 in the Philippines and where you are, plus a countdown from 10 or 30 seconds into the finale, with your own message. If you are playing when Philippine midnight approaches, the sky takes over.
 - **Send a greeting**: share a link, or download a greeting card made from your own sky, over any of the 16 places.
 - **Relax**: quiet fireworks, no buttons. Tap to return.
 - **Photo** and **Achievements**: keep the evidence.

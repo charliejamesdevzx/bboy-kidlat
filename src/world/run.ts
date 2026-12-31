@@ -7,7 +7,7 @@ import { SHOWS } from './shows';
 export interface Running { group: number; seconds: number; show: Show }
 
 /** The last message of One Sky needs a quiet sky and time to be read. */
-const tail = (id: ShowId): number => (id === 'onesky' ? 5.5 : 0.6);
+const tail = (id: ShowId): number => (id === 'onesky' ? 3.4 : id === 'golden' || id === 'universe' ? 1.6 : 0.6);
 /** Seconds between arriving somewhere and its first beat. */
 export const ARRIVE = 0.75;
 export const tripSeconds = (ids: readonly ShowId[]): number => ids.reduce((s, id) => s + showSecs(id) + tail(id) + ARRIVE, 0);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Group, NoiseOpts, ToneOpts } from '../../src/audio/synth';
 import { WORLD_SIGNATURES } from '../../src/audio/world-signatures';
 import { WORLD_TRACKS } from '../../src/audio/world-tracks';
-import { SCORES, type ShowId } from '../../src/world/score';
+import { SCORES, hitBar, type ShowId } from '../../src/world/score';
 
 interface Event {
   step: number;
@@ -68,7 +68,7 @@ describe('world tracks', () => {
     expect(WORLD_TRACKS[id].steps).toBe(bars * 16);
     const events = render(id);
     const starts = (step: number): Event[] => events.filter((e) => e.step === step);
-    const end = (bars - 2) * 16;
+    const end = hitBar(id) * 16;
 
     arc.forEach((energy, bar) => {
       if (energy >= 0.6) expect(starts(bar * 16).length, `downbeat ${bar}`).toBeGreaterThan(0);
@@ -77,12 +77,12 @@ describe('world tracks', () => {
     expect(Math.max(...starts(end).map((e) => e.gain))).toBeGreaterThanOrEqual(0.5);
 
     // After the last hit: only a few soft ring-out notes.
-    const tail = events.filter((e) => e.step > end);
+    const tail = events.filter((e) => e.step > end && e.step < end + (SCORES[id].coda > 2 ? 16 : 32));
     expect(tail.length).toBeLessThanOrEqual(6);
     for (const e of tail) expect(e.gain).toBeLessThanOrEqual(0.03);
 
-    const perBar = Array.from({ length: bars - 2 }, (_, bar) => sum(events.filter((e) => Math.floor(e.step / 16) === bar).map((e) => e.gain)));
-    const playing = arc.slice(0, bars - 2);
+    const perBar = Array.from({ length: hitBar(id) }, (_, bar) => sum(events.filter((e) => Math.floor(e.step / 16) === bar).map((e) => e.gain)));
+    const playing = arc.slice(0, hitBar(id));
     const loud = perBar[playing.indexOf(Math.max(...playing))]!;
     playing.forEach((energy, bar) => {
       // Risers into a big bar are excluded from "quiet" by the margin.

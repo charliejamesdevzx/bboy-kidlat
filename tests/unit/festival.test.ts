@@ -11,7 +11,7 @@ import { defaults, parseSave } from '../../src/storage/store';
 import { DEST_COPY } from '../../src/world/copy';
 import { Pen } from '../../src/world/pen';
 import { FESTIVAL, goHome, perform, tripSeconds } from '../../src/world/run';
-import { DEST_IDS, SCORES, showSecs, type ShowId } from '../../src/world/score';
+import { DEST_IDS, SCORES, SPECIAL_IDS, hitBar, showSecs, type ShowId } from '../../src/world/score';
 import { ANCHORS, SKYLINES } from '../../src/world/skylines';
 
 vi.mock('../../src/fireworks/shapes', () => {
@@ -19,7 +19,7 @@ vi.mock('../../src/fireworks/shapes', () => {
   return { textPoints: set, shapePoints: set };
 });
 
-const SHOW_IDS = [...DEST_IDS, 'onesky', 'best'] as ShowId[];
+const SHOW_IDS = [...DEST_IDS, ...SPECIAL_IDS, 'onesky', 'best'] as ShowId[];
 const SKIES = [['wide', 83, 58, 1], ['phone', 28, 65, 0.6], ['weak phone', 17, 58, 0.34]] as const;
 
 function rig(halfW: number, topY: number, density: number) {
@@ -59,9 +59,9 @@ describe.each(SHOW_IDS)('performance: %s', (id) => {
     expect(r.says.length).toBeGreaterThan(0);
   });
 
-  it('lands its biggest hit with the music, near the downbeat of the last-but-one bar', () => {
+  it('lands its biggest hit with the music, near the downbeat its score names', () => {
     const r = rig(83, 58, 1); const p = perform(r.d, r.world, id, 0.12, () => {}); r.run(p.seconds);
-    expect(Math.abs((r.hit().at - p.show.t0) / p.show.bar - (SCORES[id].bars - 2))).toBeLessThan(1);
+    expect(Math.abs((r.hit().at - p.show.t0) / p.show.bar - hitBar(id))).toBeLessThan(1);
   });
 
   it('is the same show every time, and never fires heavy booms in a strobe', () => {
@@ -94,7 +94,7 @@ describe('the festival', () => {
   });
 
   it('keeps its promised lengths', () => {
-    expect(showSecs('onesky')).toBeGreaterThanOrEqual(60); expect(showSecs('onesky')).toBeLessThanOrEqual(90);
+    expect(showSecs('onesky')).toBeGreaterThanOrEqual(60); expect(showSecs('onesky')).toBeLessThanOrEqual(120);
     expect(tripSeconds(FESTIVAL)).toBeGreaterThan(160); expect(tripSeconds(FESTIVAL)).toBeLessThan(210);
     const all = tripSeconds([...DEST_IDS, 'onesky']); expect(all).toBeGreaterThan(480); expect(all).toBeLessThan(720);
   });
@@ -102,7 +102,7 @@ describe('the festival', () => {
   it('travels abroad, or stays over Cebu, and always comes home', () => {
     for (const solid of [true, false]) {
       const r = rig(58, 50, 1); const p = perform(r.d, r.world, 'onesky', 0.12, () => {}, solid); r.run(p.seconds);
-      expect(r.venues).toHaveLength(6); expect(r.venues.slice(0, 5).every((v) => (v as unknown[])[1] === solid)).toBe(true); expect((r.venues[5] as unknown[])[0]).toBeNull();
+      expect(r.venues).toHaveLength(8); expect(r.venues.slice(0, 7).every((v) => (v as unknown[])[1] === solid)).toBe(true); expect((r.venues[7] as unknown[])[0]).toBeNull();
       goHome(r.world); expect((r.venues.at(-1) as unknown[])[0]).toBeNull();
     }
   });

@@ -9,18 +9,20 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { createCity } from '../scene/city';
+import { Cosmos } from '../scene/cosmos';
 import { createForeground, type Foreground } from '../scene/foreground';
 import { FlashLights } from '../scene/lights';
 import { createSky } from '../scene/sky';
 import { createWater } from '../scene/water';
 import type { EnvArt } from '../world/pen';
+import type { Swarm } from '../scene/swarm';
 import { Venue, type Glow } from '../world/venue';
 import { Field } from './field';
 import { HoldPass } from './hold-pass';
 import { BURST_Z } from './host';
 import { ParticlePool, STRIDE, type RGB, type Style, type Vec3 } from './particle';
 import { finalFrag, headFrag, headVert, screenVert, smokeFrag, smokeVert, trailFrag, trailVert } from './shaders';
-import { FrameMonitor, HOME, TIERS, type Pose, type QualityPref, type Tier, type VisualPrefs, type World } from './world';
+import { FrameMonitor, HOME, TIERS, type CosmosState, type Pose, type QualityPref, type Tier, type VisualPrefs, type World } from './world';
 
 const SMOKE = 108;
 /** Slots drawn per tier: big soft quads are the first thing a weak phone cannot afford. */
@@ -103,6 +105,10 @@ export class Stage implements World {
   private veil = 0;
   private long = 1;
   private night = 1;
+  private swarm: Swarm | null = null;
+  private cosmos: Cosmos;
+  private sky: Mesh;
+  private compiled = false;
 
   constructor(readonly canvas: HTMLCanvasElement, tier: Tier, private readonly now: () => number) {
     this.tier = tier;
@@ -118,7 +124,9 @@ export class Stage implements World {
       ...this.lights.uniforms,
     };
     this.scene.matrixWorldAutoUpdate = true;
-    this.scene.add(createSky(this.u));
+    this.sky = createSky(this.u);
+    this.cosmos = new Cosmos(this.u, tier === 'low');
+    this.scene.add(this.sky, this.cosmos.mesh);
     this.city = createCity(this.u);
     this.fg = createForeground(this.u);
     this.scene.add(this.city, this.fg.group);
@@ -246,6 +254,7 @@ export class Stage implements World {
     this.tier = t;
     this.smokeGeo.instanceCount = SMOKE_DRAWN[t]; this.smokeHead %= SMOKE_DRAWN[t];
     this.makeWater(TIERS[t].reflection);
+    this.cosmos.setDetail(t === 'low');
     this.makeComposer();
     this.applyDensity();
     this.resize();
@@ -283,13 +292,27 @@ export class Stage implements World {
 
   private get fitScale(): number { return Math.min(1.12, Math.max(0.68, this.halfW / 58)); }
 
+  setSwarm(s: Swarm | null): void {
+    if (s === this.swarm) return;
+    if (this.swarm) { this.scene.remove(this.swarm.object); this.swarm.dispose(); }
+    this.swarm = s;
+    if (s) this.scene.add(s.object);
+  }
+
+  setCosmos(c: CosmosState | null): void {
+    this.cosmos.set(c);
+    if (c && !this.compiled) { this.compiled = true; this.cosmos.compile(this.renderer, this.camera, this.scene); }
+  }
+
   setVenue(art: EnvArt | null, solid = true): void {
+    this.cosmos.set(null); this.setSwarm(null); // going anywhere, including home, leaves a show's sky behind
     if (!art && !this.venue && !this.travel) return;
     this.travel = { art, solid };
   }
   glow(g: Glow): void { this.venue?.light(this.prefs.reduceFlash ? { ...g, pulse: (g.pulse ?? 0) * 0.25 } : g); }
   setExposure(trails: number): void { this.long = trails; }
-  setNight(sky: number): void { this.night = sky; }
+  /** Full night sky again (1) is how the app says a show is over: put away whatever a show hung up there. */
+  setNight(sky: number): void { this.night = sky; if (sky >= 1) { this.cosmos.set(null); this.setSwarm(null); } }
   setCamera(exposure: number, keep: number): void {
     this.exposure = Math.max(0.3, Math.min(2.2, exposure));
     const was = this.keep > 0; this.keep = Math.max(0, Math.min(0.97, keep));
@@ -360,6 +383,9 @@ export class Stage implements World {
     this.moveCamera(realDt);
     this.moveScenery(realDt);
     this.finalPass.uniforms.uGlitch!.value = this.real < this.glitchEnd ? this.glitchAmt : 0;
+    this.cosmos.update(simDt, this.halfW, this.topY, this.prefs.reduceMotion);
+    this.sky.visible = !this.cosmos.covers || this.cosmos.now.gold > 0;
+    this.swarm?.update(simDt, { halfW: this.halfW, topY: this.topY, dpr: this.renderer.getPixelRatio(), reduceMotion: this.prefs.reduceMotion });
     const t = this.now();
     for (const { pool, buf, geos } of this.buffers) {
       const active = pool.aliveUntil > t;
@@ -370,6 +396,7 @@ export class Stage implements World {
         if (ranges.length) buf.needsUpdate = true;
       }
     }
+    this.cosmos.paint(this.renderer);
     this.composer.render(realDt);
   }
 
@@ -395,10 +422,11 @@ export class Stage implements World {
     return out;
   }
 
-  clear(): void { this.field.clear(); this.energy = this.energyGoal = this.cheer = 0; this.trails.clear(); this.heads.clear(); this.live.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
+  clear(): void { this.setSwarm(null); this.cosmos.clear(); this.sky.visible = true; this.field.clear(); this.energy = this.energyGoal = this.cheer = 0; this.trails.clear(); this.heads.clear(); this.live.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
 
   dispose(): void {
-    this.venue?.dispose();
+    this.setSwarm(null); // it owns its own buffers, and must not be freed twice
+    this.venue?.dispose(); this.cosmos.dispose();
     this.disposers.forEach((d) => d());
     this.scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); } });
     this.water.dispose(); this.composer.dispose(); this.bloomPass.dispose(); this.hold?.dispose(); this.renderer.dispose();

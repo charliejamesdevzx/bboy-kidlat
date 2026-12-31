@@ -5,7 +5,7 @@ import { h, type Child } from '../ui/dom';
 import { sachet } from '../ui/sachet';
 import { DEST_COPY } from './copy';
 import { FESTIVAL, tripSeconds } from './run';
-import { DEST_IDS, type DestId, type ShowId } from './score';
+import { DEST_IDS, SPECIAL_IDS, TRACK_TITLES, type DestId, type ShowId, type SpecialId } from './score';
 import { flag, ticketArt } from './ticket';
 
 const L = (): 0 | 1 | 2 => ({ en: 0, fil: 1, ceb: 2 } as const)[getLang()];
@@ -66,10 +66,18 @@ export function place(app: App, id: DestId): Child[] {
   ];
 }
 
+const isSpecial = (id: ShowId): id is SpecialId => (SPECIAL_IDS as readonly string[]).includes(id);
+export const SPECIAL_COPY: Record<SpecialId, { name: string; sub: string }> = {
+  golden: { name: 'Golden Heaven', sub: 'A Thousand Falling Stars' },
+  drones: { name: 'Drone Symphony', sub: 'Mga ilaw na sumasayaw' },
+  universe: { name: 'Universe Breaker', sub: 'Symphony of the Cosmos' },
+};
+
 /** Boarding pass shown while the scenery changes. */
 export function boardingPass(id: ShowId, n: number, of: number): HTMLElement {
-  if (id === 'onesky') return h('div', { class: 'pass', role: 'status' }, h('b', {}, 'One Sky, One World'), h('span', {}, 'BBOY KIDLAT 2027'));
+  if (id === 'onesky') return h('div', { class: 'pass', role: 'status' }, h('b', {}, 'One Sky, One World'), h('span', {}, 'A Thousand Melodies'));
+  if (isSpecial(id)) return h('div', { class: 'pass', role: 'status' }, h('b', {}, SPECIAL_COPY[id].name), h('span', {}, SPECIAL_COPY[id].sub));
   if (id === 'best') return h('div', { class: 'pass', role: 'status' }, h('b', {}, 'BEST OF BBOY KIDLAT'), h('span', {}, t('bestPass')));
   const c = DEST_COPY[id];
-  return h('div', { class: 'pass', role: 'status' }, h('small', {}, `${flag(c.cc)} ${c.city}, ${c.country[L()]}${of > 1 ? `  ·  ${n} / ${of}` : ''}`), h('b', {}, byId(id)!.name));
+  return h('div', { class: 'pass', role: 'status' }, h('small', {}, `${flag(c.cc)} ${c.city}, ${c.country[L()]}${of > 1 ? `  ·  ${n} / ${of}` : ''}`), h('b', {}, byId(id)!.name), h('span', {}, `♪ ${TRACK_TITLES[id]}`));
 }

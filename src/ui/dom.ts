@@ -17,6 +17,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 const ICONS = {
   sound: 'M4 9v6h4l5 4V5L8 9H4z M16 8.5a5 5 0 0 1 0 7 M18.5 6a8.5 8.5 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9H4z M16 9l6 6 M22 9l-6 6',
   pause: 'M8 5v14 M16 5v14', play: 'M7 4l13 8-13 8z', photo: 'M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  music: 'M9 18V5l11-2v13 M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0z M20 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0z',
   menu: 'M4 7h16 M4 12h16 M4 17h16', close: 'M6 6l12 12 M18 6L6 18', back: 'M14 5l-7 7 7 7', full: 'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5', next: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', up: 'M5 15l7-7 7 7', hand: 'M9 12V5.5a1.6 1.6 0 0 1 3.2 0V11 M12.2 10.5a1.6 1.6 0 0 1 3.2 0V12 M15.4 11.5a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1c-2 0-3.3-1-4.3-2.6L4.6 14.5a1.6 1.6 0 0 1 2.6-1.8L9 15', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c5 5 5 13 0 18 M12 3c-5 5-5 13 0 18',
 } as const;
 
