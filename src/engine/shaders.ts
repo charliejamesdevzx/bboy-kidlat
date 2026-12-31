@@ -83,7 +83,7 @@ export const trailFrag = /* glsl */ `
 uniform float uGain;
 varying vec3 vColor; varying float vSide; varying float vAlpha;
 void main() {
-  float edge = 1.0 - vSide * vSide;
+  float edge = max(0.0, 1.0 - vSide * vSide); // MSAA can extrapolate past the edge; pow of a negative is NaN
   vec3 c = vColor * edge + vec3(1.0) * pow(edge, 6.0) * 0.18 * dot(vColor, vec3(0.33));
   gl_FragColor = vec4(c * vAlpha * uGain, 1.0);
 }`;
@@ -205,7 +205,7 @@ void main() {
     float s = 0.007 * uGlitch;
     c = vec3(texture2D(tDiffuse, uv + vec2(s, 0.0)).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - vec2(s, 0.0)).b);
   } else c = texture2D(tDiffuse, uv).rgb;
-  c = tone(c * uExposure);
+  c = tone(min(c, vec3(400.0)) * uExposure);
   c = pow(c, vec3(1.0 / 2.2));
   vec2 q = vUv - 0.5;
   c *= 1.0 - 0.42 * dot(q, q) * 1.6;
