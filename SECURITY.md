@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report vulnerabilities privately, through "Report a vulnerability" on the [repository's Security tab](https://github.com/charliejamesdevzx/bboy-kidlat/security). Do not open a public issue for them. Include the steps to reproduce and the browser you used.
+Please report vulnerabilities privately, through the contact details at [bboy.agency](https://bboy.agency/). Do not open a public issue for them. Include the steps to reproduce and the browser you used.
 
 This is a small personal project, so there is no bounty and no promised response time.
 

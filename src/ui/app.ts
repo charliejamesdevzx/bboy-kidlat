@@ -527,7 +527,8 @@ export class App {
     const spell = Object.keys(SPELLS).find((w) => word.endsWith(w));
     if (spell) { this.typed = []; this.unlockSecret(SPELLS[spell]!); return; }
     // Letters that begin a spell should not also trigger shortcuts mid-word.
-    const spelling = Object.keys(SPELLS).some((w) => [2, 3, 4].some((n) => w.length > n && word.endsWith(w.slice(0, n))));
+    const spelling = Object.keys(SPELLS).some((w) => [2, 3, 4, 5, 6, 7].some((n) => w.length > n && word.endsWith(w.slice(0, n))));
+    const key = e.key.toLowerCase();
     const onButton = el.tagName === 'BUTTON' || el.tagName === 'A';
     if (e.key === ' ' && !onButton) { e.preventDefault(); if (!e.repeat || this.director.clock.size < 200) this.launch(null); }
     else if (/^[1-9]$/.test(e.key)) { this.select(PUBLIC_FIREWORKS[Number(e.key) - 1]!.id); this.launch(null); }
@@ -535,9 +536,9 @@ export class App {
       const list = [SHUFFLE, ...PUBLIC_FIREWORKS.map((f) => f.id)];
       this.select(list[(list.indexOf(this.selected) + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length]!);
     } else if (e.repeat || spelling) return;
-    else if (e.key === 'f') this.finale();
-    else if (e.key === 'm') this.toggleMute();
-    else if (e.key === 'p') this.togglePause();
-    else if (e.key === 's') this.toggleSlow();
+    else if (key === 'f') this.finale();
+    else if (key === 'm') this.toggleMute();
+    else if (key === 'p') this.togglePause();
+    else if (key === 's') this.toggleSlow();
   };
 }

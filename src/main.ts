@@ -38,7 +38,7 @@ async function main(): Promise<void> {
   app = new App(store, document.getElementById('sky') as HTMLCanvasElement);
   app.start(world);
   if (params.has('debug')) Object.assign(window, { kidlat: app });
-  if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
 void main();
