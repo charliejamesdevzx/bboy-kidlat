@@ -11,31 +11,70 @@ const WARM_WHITE: RGB = [1.25, 1.12, 0.9];
 const FLAG_BLUE: RGB = [0.1, 0.34, 1.7];
 const FLAG_RED: RGB = [1.6, 0.1, 0.12];
 
-/** A capiz parol: five-pointed star inside a ring of chasing lights, with two tassels. Redrawn while it turns. */
-function parol(s: Show, bar: number, bars: number, at: (u: number, t: number) => Vec3, r: number, tint: number, turn = 0.35): void {
-  const { fx } = s;
+/** Capiz colours: the star, its inner rim and the lamps around it. */
+type Capiz = readonly [RGB, RGB, RGB];
+export const PULA: Capiz = [[1.7, 0.16, 0.1], C.gold, WARM_WHITE];
+export const BERDE: Capiz = [[0.2, 1.35, 0.55], WARM_WHITE, C.gold];
+export const ASUL: Capiz = [[0.2, 0.55, 1.75], WARM_WHITE, [1.6, 0.2, 0.2]];
+export const GINTO: Capiz = [C.gold, [1.7, 0.16, 0.1], C.champagne];
+
+/** A corner of the five-pointed star, 0..9: points and valleys in turn, turned by `a0`. */
+const corner = (i: number, a0: number): readonly [number, number] => { const a = a0 + (i * TAU) / 10; const l = i % 2 ? 0.42 : 1; return [Math.cos(a) * l, Math.sin(a) * l]; };
+
+/** A capiz parol: a lantern star with a second rim inside it, a ring of chasing lamps and two long paper tails. */
+function parol(s: Show, bar: number, bars: number, at: (u: number, t: number) => Vec3, r: number, hues: Capiz, turn = 0.35): void {
+  const { fx } = s; const [outer, inner, lamps] = hues;
   s.motion(bar, bars, (u, t) => {
     const p = at(u, t); const grow = Math.min(1, u * 5) * r; const a0 = Math.PI / 2 + Math.sin(t * 0.9) * turn;
-    const pt = (i: number, l: number): Vec3 => v3(p.x + Math.cos(a0 + (i * TAU) / 10) * l * grow, p.y + Math.sin(a0 + (i * TAU) / 10) * l * grow);
+    const pt = (i: number, l: number): Vec3 => { const [x, y] = corner(i, a0); return v3(p.x + x * l * grow, p.y + y * l * grow); };
     const live = 0.085; const dim = Math.min(1, (1 - u) * 6);
     for (let i = 0; i < 10; i++) {
-      const c = scale(hue(tint + Math.floor(i / 2) / 5 + t * 0.12, 1.2), 0.85 * dim);
-      fx.line(pt(i, i % 2 ? 0.42 : 1), pt(i + 1, i % 2 ? 1 : 0.42), { life: live, size: 0.3, a: c });
-      if (i % 2 === 0) fx.line(p, pt(i, 0.92), { life: live, size: 0.15, a: scale(C.gold, 0.5 * dim) });
+      fx.line(pt(i, 1), pt(i + 1, 1), { life: live, size: 0.36, a: scale(outer, 0.85 * dim) });
+      fx.line(pt(i, 0.6), pt(i + 1, 0.6), { life: live, size: 0.2, a: scale(inner, 0.65 * dim) });
+      if (i % 2 === 0) fx.line(pt(i, 0.6), pt(i, 1), { life: live, size: 0.16, a: scale(inner, 0.5 * dim) });
     }
+    fx.host.emit(p.x, p.y, p.z, 0, 0, 0, { life: live, size: 1.5, a: scale(C.gold, 0.7 * dim), drag: 1 });
     for (let i = 0; i < 20; i++) {
-      const on = (i + Math.floor(t * 7)) % 4 === 0 ? 1.1 : 0.4; const a = (i / 20) * TAU;
-      fx.host.emit(p.x + Math.cos(a) * grow * 1.18, p.y + Math.sin(a) * grow * 1.18, p.z, 0, 0, 0, { life: live, size: 0.6, a: scale(hue(tint + 0.5 + i / 20, 1.2), on * dim), drag: 1 });
+      const on = (i + Math.floor(t * 7)) % 4 === 0 ? 1 : 0.42; const a = (i / 20) * TAU;
+      fx.host.emit(p.x + Math.cos(a) * grow * 1.18, p.y + Math.sin(a) * grow * 1.18, p.z, 0, 0, 0, { life: live, size: 0.6, a: scale(lamps, on * dim), drag: 1 });
     }
-    for (const q of [6, 4]) for (let i = 0; i < 6; i++) { const b = pt(q, 1); fx.host.emit(b.x + Math.sin(t * 2 + i * 0.5) * 0.5, b.y - (i + 1) * grow * 0.12, b.z, 0, 0, 0, { life: live, size: 0.4, a: scale(i % 2 ? C.gold : C.pink, 0.6 * dim), drag: 1 }); }
+    // Tails of cut paper, hanging from the two lower points and swinging a beat behind the star.
+    for (const q of [4, 6]) { const b = pt(q, 1); for (let i = 1; i <= 11; i++) fx.host.emit(b.x + Math.sin(t * 2.2 - i * 0.45 + q) * i * 0.11, b.y - i * grow * 0.11, b.z, 0, 0, 0, { life: live, size: 0.52 - i * 0.025, a: scale(i % 2 ? lamps : outer, 0.62 * dim * (1 - i * 0.045)), drag: 1 }); }
   });
   s.at(bar, () => fx.audio.boom('chime', 0.6, fx.pan(at(0, 0))));
 }
 
+/**
+ * The parol shell, Cebu's own: it bursts into a lantern star inside its ring, then the two
+ * tails let go and hang. White as it opens, its colour as it holds, gold as it dies.
+ */
+export function parolShell(s: Show, bar: number, nx: number, ny: number, r: number, hues: Capiz, secs = 3.2): void {
+  const { fx } = s; const [outer, inner, lamps] = hues;
+  s.shell(bar, nx, ny, outer, (p) => {
+    const d = 5; const R = r * s.k;
+    const lock = (x: number, y: number, col: RGB, size: number): void => { fx.host.emit(p.x, p.y, p.z, x * R * d, y * R * d, 0, { life: secs, lifeVar: 0.08, size, a: WARM_WHITE, m: scale(col, 0.85), b: scale(mix(col, C.gold, 0.6), 0.35), drag: d, hold: secs * 0.6, gravity: 1.6, twinkle: 0.2, trail: 0.1 }); };
+    const per = Math.max(5, Math.round(r * s.k * 0.9 * Math.max(0.65, fx.host.density)));
+    for (let i = 0; i < 10; i++) for (let j = 0; j < per; j++) {
+      const u = j / per; const [x0, y0] = corner(i, Math.PI / 2); const [x1, y1] = corner(i + 1, Math.PI / 2);
+      const x = x0 + (x1 - x0) * u; const y = y0 + (y1 - y0) * u;
+      lock(x, y, outer, 0.48); if (j % 2 === 0) lock(x * 0.56, y * 0.56, inner, 0.36);
+    }
+    const ring = fx.count(34);
+    for (let i = 0; i < ring; i++) { const a = (i / ring) * TAU; lock(Math.cos(a) * 1.25, Math.sin(a) * 1.25, lamps, 0.55); }
+    lock(0, 0, C.gold, 1.4);
+    for (const q of [4, 6]) { const [x, y] = corner(q, Math.PI / 2); for (let i = 0; i < 4; i++) fx.host.emit(p.x + x * R, p.y + y * R, p.z, x * (1 + i * 1.1) * s.k, -(1.5 + i * 2.2) * s.k, 0, { life: secs + 0.6 - i * 0.2, size: 0.34, a: lamps, m: outer, b: C.ember, trail: 1.5, drag: 0.75, gravity: 3.4, twinkle: 0.75 }, 0.15); }
+  }, { size: r / 14, boom: 'soft', smoke: 0.2 });
+}
+
+/** Fans all along one shore, running from the edge towards the bridge: the two banks take turns. */
+export function shore(s: Show, bar: number, side: 1 | -1, col: RGB, power: number, n = 5): void {
+  s.run(bar, 0.4, n, (_u, i) => s.fan(v3(s.x(side * (0.97 - i * 0.13)), 0.6), { n: 4, spread: 0.62, lean: -side * 0.08, power: power + i * 1.5, col, col2: C.amber, life: 1.5, tail: 0.8, glitter: 0.35, quiet: i % 2 > 0 }));
+}
+
 /** The sun of the flag: a disc and eight sheaves of three rays. It opens from the middle. */
-function sun(s: Show, bar: number, bars: number, p: () => Vec3, r: number): void {
+export function sun(s: Show, bar: number, bars: number, p: () => Vec3, r: number): void {
   const { fx } = s; const hold = bars * s.bar;
-  const lock = (o: Vec3, x: number, y: number, size: number, col: RGB, wait: number): void => { fx.host.emit(o.x, o.y, o.z, x * 4, y * 4, 0, { life: hold, lifeVar: 0.04, size, a: scale(col, 0.8), b: scale(col, 0.5), drag: 4, hold: hold * 0.7, gravity: 0.25, twinkle: 0.2 }, wait); };
+  const lock = (o: Vec3, x: number, y: number, size: number, col: RGB, wait: number): void => { fx.host.emit(o.x, o.y, o.z, x * 4, y * 4, 0, { life: hold, lifeVar: 0.04, size, a: scale(mix(col, C.white, 0.5), 0.8), m: scale(col, 0.75), b: scale(mix(col, C.amber, 0.25), 0.5), drag: 4, hold: hold * 0.7, gravity: 0.25, twinkle: 0.2 }, wait); };
   s.at(bar, () => {
     const o = p();
     const n = fx.count(170);
@@ -49,7 +88,7 @@ function sun(s: Show, bar: number, bars: number, p: () => Vec3, r: number): void
 }
 
 /** Luzon, Visayas, Mindanao. */
-function threeStars(s: Show, bar: number, bars: number, p: () => Vec3, d: number, size: number): void {
+export function threeStars(s: Show, bar: number, bars: number, p: () => Vec3, d: number, size: number): void {
   // On a wide sky the lower stars step outwards, clear of the bridge towers.
   const [sx, sy] = s.W < 40 ? [1.15, -0.5] : [1.55, -0.28];
   [[-sx, sy], [0, 1.02], [sx, sy]].forEach(([x, y], i) => s.at(bar + i * 0.5, () => {
@@ -60,7 +99,7 @@ function threeStars(s: Show, bar: number, bars: number, p: () => Vec3, d: number
 }
 
 /** Blue from one shore, red from the other, white between: the flag as movement rather than a picture. */
-function flagWings(s: Show, bar: number, power: number, n = 5): void {
+export function flagWings(s: Show, bar: number, power: number, n = 5): void {
   s.at(bar, () => {
     for (let i = 0; i < n; i++) for (const side of [-1, 1]) s.fan(v3(s.x(side * (0.3 + (i / n) * 0.66)), 0.6), { n: 5, spread: 0.6, lean: side * 0.32, power, col: side < 0 ? FLAG_BLUE : FLAG_RED, col2: side < 0 ? C.ice : C.amber, tail: 1, glitter: 0.25, quiet: i > 0 });
     s.fan(v3(0, 0.6), { n: 3, spread: 0.25, power: power * 1.1, col: WARM_WHITE, tail: 1, quiet: true });
@@ -77,13 +116,23 @@ export function cebu(s: Show): void {
   s.at(0, () => world.setParty(0.15));
   s.say(0.35, 'Cebu, 11:59 PM. Ania na ang tanan.');
   s.lanterns(0.2, 3, 9);
+  // The two shores call to each other, softly at first.
+  shore(s, 1.2, -1, C.gold, 13, 3); shore(s, 2.1, 1, C.gold, 14, 3); shore(s, 2.7, -1, C.amber, 16, 4);
   // One parol. Then another, and another.
-  parol(s, 0.7, 6.6, (_, t) => v3(0, s.y(0.5) + Math.sin(t * 0.8) * 0.6), 8.5 * k, 0);
-  parol(s, 1.8, 5.5, (_, t) => v3(s.x(-0.56), s.y(0.34) + Math.sin(t * 0.9 + 1) * 0.6), 6.2 * k, 0.33);
-  parol(s, 2.4, 4.9, (_, t) => v3(s.x(0.56), s.y(0.34) + Math.sin(t * 0.85 + 2) * 0.6), 6.2 * k, 0.66);
-  // Sinulog: two steps forward, one step back, all the way over the water.
+  parol(s, 0.7, 6.6, (_, t) => v3(0, s.y(0.5) + Math.sin(t * 0.8) * 0.6), 8.5 * k, PULA);
+  parol(s, 1.8, 5.5, (_, t) => v3(s.x(-0.56), s.y(0.34) + Math.sin(t * 0.9 + 1) * 0.6), 6.2 * k, BERDE);
+  parol(s, 2.4, 4.9, (_, t) => v3(s.x(0.56), s.y(0.34) + Math.sin(t * 0.85 + 2) * 0.6), 6.2 * k, ASUL);
+  // Sinulog: two steps forward, one step back, all the way over the water. Forward is loud and tall,
+  // the step back is low and soft, so the dance can be seen as well as heard.
   const step = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5, 6, 5];
-  step.forEach((q, i) => s.at(3 + i * 0.25, () => { for (const side of [-1, 1]) s.fan(v3(s.x(side * (0.95 - q * 0.13)), 0.6), { n: 3 + (i % 3), spread: 0.55, lean: -side * 0.12, power: 25 + q * 2, col: [C.gold, FLAG_RED, C.amber][i % 3]!, quiet: side > 0 || i % 2 > 0 }); }));
+  step.forEach((q, i) => s.at(3 + i * 0.25, () => {
+    const on = q > (step[i - 1] ?? -1);
+    for (const side of [-1, 1]) {
+      const x = side * (0.95 - q * 0.135);
+      s.fan(v3(s.x(x), 0.6), { n: on ? 5 : 3, spread: on ? 0.7 : 1.3, lean: -side * (on ? 0.16 : -0.1), power: on ? 29 + q * 2.6 : 15, col: on ? (i % 2 ? PULA[0] : C.gold) : C.amber, col2: C.gold, tail: on ? 1 : 0.5, size: on ? 0.5 : 0.36, quiet: side > 0 || !on });
+    }
+    if (on) world.glow({ pulse: 0.5 });
+  }));
   s.at(3, () => world.setParty(0.6));
   // The barangay answers: small, uneven, from everybody's own backyard.
   for (let i = 0; i < 22; i++) {
@@ -91,15 +140,21 @@ export function cebu(s: Show): void {
     s.bloom(b, x, 0.02 + s.rng() * 0.26, [{ r: 6 + s.rng() * 3.5, n: 44, a: hue(s.rng(), 1.3), b: C.gold, o: { life: 1.6, trail: 0.4 } }], { size: 0.45, boom: 'pop', smoke: 0.2, rise: 0.55 });
   }
   s.say(5.2, 'Tita, atras! Bata, ang torotot!');
-  for (const [b, x, y, a, c] of [[6, -0.5, 0.72, FLAG_BLUE, WARM_WHITE], [6.5, 0.5, 0.72, FLAG_RED, C.gold], [7, 0, 0.86, C.gold, FLAG_RED]] as const) s.bloom(b, x, y, [{ r: 20, n: 190, a, b: c }, { r: 9, n: 60, a: c, look: 'dot' }], { size: 0.95 });
+  // Then the lanterns go up into the sky themselves.
+  const big = Math.min(11, s.W * 0.2 / k);
+  parolShell(s, 6, -0.5, 0.7, big, ASUL); parolShell(s, 6.5, 0.5, 0.7, big, PULA); parolShell(s, 7, 0, 0.84, big * 1.25, GINTO, 2.8);
   s.row(7.5, 7, { n: 5, spread: 0.9, col: C.gold, power: 34, leanOut: 0.2 });
   // The words get a dark sky to themselves.
   s.cam(7.8, { y: 7, z: 70, ly: 24 }, 2);
+  // Under the words the shores keep talking, low, and the bridge lights up to answer.
+  shore(s, 8.4, -1, FLAG_BLUE, 12); shore(s, 8.9, 1, FLAG_RED, 12); shore(s, 9.4, -1, C.gold, 14); shore(s, 9.65, 1, C.gold, 14);
+  for (const [b, v] of [[8.4, 0.9], [8.75, 0.5], [8.9, 0.9], [9.25, 0.5], [9.4, 1]] as const) s.at(b, () => world.setParty(v));
+  parolShell(s, 10, -0.56, 0.74, big * 0.85, BERDE, 2.4); parolShell(s, 10.25, 0.56, 0.74, big * 0.85, PULA, 2.4);
   s.words(8.1, 'MABUHAY\nANG PILIPINAS!', 0.68, 10, (x) => (x < 0.36 ? FLAG_BLUE : x > 0.64 ? FLAG_RED : WARM_WHITE), 1.9);
   s.lanterns(8, 4, 16);
   // Fiesta: parols wheel over the harbour with flowers opening behind them.
-  parol(s, 10.4, 3.7, (_, t) => v3(s.x(-0.6) + Math.cos(t) * 1.5, s.y(0.52) + Math.sin(t) * 1.5), 8.5 * k, 0.1, 1.2);
-  parol(s, 10.7, 3.4, (_, t) => v3(s.x(0.6) - Math.cos(t) * 1.5, s.y(0.52) + Math.sin(t) * 1.5), 8.5 * k, 0.6, -1.2);
+  parol(s, 10.4, 3.7, (_, t) => v3(s.x(-0.6) + Math.cos(t) * 1.5, s.y(0.52) + Math.sin(t) * 1.5), 8.5 * k, GINTO, 1.2);
+  parol(s, 10.7, 3.4, (_, t) => v3(s.x(0.6) - Math.cos(t) * 1.5, s.y(0.52) + Math.sin(t) * 1.5), 8.5 * k, ASUL, -1.2);
   s.at(10.5, () => world.setParty(1));
   s.wave(11, 1, 8, 0, (u) => ({ n: 5, spread: 0.9, power: 30, col: hue(u * 0.8, 1.3), col2: C.gold }));
   s.wave(12, 1, 8, 1, (u) => ({ n: 3, spread: 0.5, lean: 0.25, power: 36, col: hue(u, 1.3), col2: C.gold }));
@@ -107,20 +162,24 @@ export function cebu(s: Show): void {
   s.shell(12, 0, 0.66, C.amber, (p) => s.senrin(p, 24, 13, 20, (i) => hue(i * 0.19, 1.3), 5), { size: 0.7 });
   s.bloom(13, 0, 0.8, [{ r: 25, n: 230, a: C.gold, b: C.kin, look: 'weep', o: { life: 3 } }, { r: 11, n: 70, a: FLAG_RED, look: 'dot' }], { size: 1.1 });
   // Everything stops, and the sun comes up at midnight.
+  s.at(13.7, () => world.setParty(0.1)); s.glow(13.7, { neon: 0.05, windows: 0.15 });
   s.cam(13.7, { y: 6, z: 74, ly: 26 }, 1.6);
   const mid = (): Vec3 => v3(0, s.y(0.55)); const r = Math.min(15 * k, s.W * 0.42);
   sun(s, 14.15, 3.7, mid, r);
   threeStars(s, 14.9, 2.9, mid, r * 1.5, 7);
   s.say(14.7, 'Bagong taon. Bagong pag-asa.');
+  s.at(15.5, () => world.setParty(0.8)); s.glow(15.5, { neon: 0.8, windows: 0.8 });
   flagWings(s, 15.5, 30, 3); flagWings(s, 16, 34, 4); flagWings(s, 16.5, 38, 5); flagWings(s, 17, 42, 6);
   s.wave(17.25, 0.6, 7, 0, { n: 3, spread: 0.4, power: 38, col: C.gold });
   // Midnight. The year is written in the middle; the gold falls around it, never through it.
   s.cam(17.6, { y: 7, z: 82, ly: 26 }, 1);
-  s.words(18, '2027', 0.58, 25, (_, y) => mix(C.gold, WARM_WHITE, y), 2.2, { n: 620 });
+  s.at(17.7, () => world.setParty(0.1)); s.glow(17.7, { neon: 0.05, windows: 0.15 });
+  s.at(18, () => world.setParty(1)); s.glow(18, { neon: 1, windows: 0.9 });
+  s.words(18, '2027', 0.58, 25, (_, y) => scale(mix(C.amber, C.gold, y), 0.65), 2.2, { n: 620 });
   s.at(18, () => {
     fx.boom(v3(0, s.y(0.75)), 'heavy', 1.9, C.gold, 0.6);
     for (const [x, y, rad] of [[-0.78, 0.72, 24], [0.78, 0.72, 24], [-0.4, 0.98, 21], [0.4, 0.98, 21]] as const) fx.burst(s.p(x, s.W < 40 ? y + 0.12 : y), 'chrysanthemum', rad, 190, weep(C.kin, { life: 6.2, trail: 2, gravity: 3.6 }));
-    for (const side of [-1, 1]) fx.burst(s.p(side * 0.78, 0.72), 'chrysanthemum', 13, 90, star(side < 0 ? FLAG_BLUE : FLAG_RED, WARM_WHITE));
+    for (const side of [-1, 1]) fx.burst(s.p(side * 0.78, 0.72), 'chrysanthemum', 13, 90, star(WARM_WHITE, C.gold, { m: side < 0 ? FLAG_BLUE : FLAG_RED }));
   });
   s.row(18.05, 9, { n: 5, spread: 0.8, leanOut: 0.2, col: C.gold, power: 27 });
   s.say(18.5, 'Maayong Bag-ong Tuig! Padayon lang.');

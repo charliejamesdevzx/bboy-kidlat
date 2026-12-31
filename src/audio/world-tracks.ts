@@ -770,6 +770,137 @@ const oneSky = show('onesky', {
   },
 });
 
+// Best of BBOY KIDLAT: the 45 s reel, six acts that start at these bars.
+const BEST_ACTS = [0, 4, 7, 11, 14, 16] as const;
+const bestAct = (bar: number): number => BEST_ACTS.filter((from) => bar >= from).length - 1;
+const BEST_CHORDS: readonly (readonly (readonly number[])[])[] = [
+  // E for the koto, ending on A so it falls into D.
+  [[40, 59, 64, 69], [45, 57, 64, 71], [41, 60, 65, 69], [45, 57, 61, 64]],
+  [[38, 62, 66, 69], [43, 62, 67, 71], [45, 61, 64, 69]],
+  // Open and unresolved: Dadd9, Gmaj7, Bm7, Asus4.
+  [[38, 62, 64, 69], [43, 59, 62, 66], [47, 62, 66, 69], [45, 62, 64, 69]],
+  [[35, 50, 56, 59]],
+  [[38, 62, 66, 69], [45, 61, 64, 69]],
+  // Under the last three bars of the Cebu theme.
+  [CEBU_CHORDS[0]!, CEBU_CHORDS[1]!, CEBU_CHORDS[3]!],
+];
+
+/** The invitation: slow bells as [step, note], rising to a question and leaving room for the player. */
+const INVITE: readonly (readonly (readonly [number, number])[])[] = [
+  [[0, 81], [10, 83]],
+  [[0, 78], [8, 81]],
+  [[0, 81], [6, 83], [10, 86]],
+  [[0, 83], [6, 86], [10, 88]],
+];
+
+/** One city per beat: its voice, a three-note gesture and a level. */
+const CITIES: readonly (readonly [Voice, readonly number[], number])[] = [
+  [pluck, [74, 78, 81], 0.14], [brass, [74, 75, 78], 0.09], [synth, [86, 81, 90], 0.05], [reed, [83, 81, 78], 0.13],
+  [harp, [78, 81, 86], 0.13], [chime, [90, 86, 93], 0.07], [horn, [74, 81, 83], 0.13], [tremolo, [81, 85, 88], 0.1],
+];
+
+const bestActs: readonly ((c: Ctx) => void)[] = [
+  // Japan: koto, wood and a lot of space.
+  (c) => {
+    sing(c, HANABI, pluck, c.bar === 0 ? 0.34 : 0.2);
+    if ((c.bar === 0 && c.i === 8) || (c.bar > 0 && (c.i === 0 || c.i === 10))) wood(c.g, c.t, c.bar === 0 ? 0.22 : 0.1, c.i ? 900 : 1300);
+    if (c.bar > 0 && c.i === 0) bass(c.g, c.t, c.chord[0]!, c.sd * 14, 0.1, 'sine');
+    if (c.bar === 2 && c.i % 4 === 2) pluck(c.g, c.t, upper(c)[c.i >> 2 & 1]! + 12, c.sd * 4, 0.07);
+    if (c.bar === 3) {
+      if (c.i === 0) pad(c.g, c.t, upper(c), c.sd * 17, 0.028);
+      if (c.i >= 12) pluck(c.g, c.t, [69, 73, 76, 81][c.i - 12]!, c.sd * 3, 0.07);
+    }
+  },
+  // The great harbour: strings, a horn and drive.
+  (c) => {
+    if (c.i % 2 === 0) strings(c.g, c.t, upper(c)[[0, 2, 1, 2][(c.i >> 1) % 4]!]!, c.sd * 1.6, 0.055);
+    if (c.i % 4 === 0) bass(c.g, c.t, c.chord[0]!, c.sd * 3, 0.14);
+    sing({ ...c, bar: c.bar - 4 }, SYDNEY, horn, 0.1);
+    if (c.i % 8 === 4) skin(c.g, c.t, 0.14);
+    if (c.i === 6 || c.i === 8 || c.i === 14) boom(c.g, c.t, 0.22);
+    if (c.bar === 6) {
+      sing({ ...c, bar: 2 }, SYDNEY, harp, 0.045, 12);
+      // Held over the barline, into the hush.
+      if (c.i === 8) pad(c.g, c.t, upper(c), c.sd * 16, 0.035);
+    }
+  },
+  // Living Sky.
+  (c) => {
+    const k = c.bar - 7;
+    if (c.i === 0) {
+      pad(c.g, c.t, upper(c), c.sd * 19, 0.055);
+      bass(c.g, c.t, c.chord[0]!, c.sd * 16, 0.1, 'sine');
+    }
+    for (const [step, n] of INVITE[k]!) if (step === c.i) c.g.bell(c.t, hz(n), c.sd * 9, 0.1);
+  },
+  // Midnight Singularity: a clock that doubles its pace each bar over a bass climbing by semitones into D.
+  (c) => {
+    const k = c.bar - 11;
+    const every = [4, 2, 1][k]!;
+    if (c.i % every === 0) wood(c.g, c.t, c.i % 4 ? 0.07 : 0.14, c.i % (every * 2) ? 1500 : 2000);
+    if (c.i % 2 === 0) bass(c.g, c.t, 38 + k * 4 + (c.i >> 2), c.sd * 1.7, 0.09 + k * 0.025, 'sawtooth');
+    if (c.i === 0 && k > 0) pad(c.g, c.t, [50 + k, 56 + k], c.sd * 16, 0.02 + k * 0.012, 'sawtooth');
+    if (k === 2 && c.i === 1) c.g.noise({ t: c.t, dur: c.sd * 15, gain: 0.07, attack: c.sd * 14, filter: { type: 'bandpass', freq: 300, to: 3000, q: 3 } });
+  },
+  // The sky tears through many cities: a new colour every beat.
+  (c) => {
+    const [voice, notes, gain] = CITIES[(c.bar - 14) * 4 + (c.i >> 2)]!;
+    const note = [0, undefined, 1, 2][c.i % 4];
+    if (note !== undefined) voice(c.g, c.t, notes[note]!, c.sd * 2, gain);
+    if (c.i % 4 === 0) {
+      boom(c.g, c.t, 0.3, 110, 0.18);
+      bass(c.g, c.t, c.chord[0]! + (c.i % 8 ? 7 : 0), c.sd * 3, 0.13);
+    }
+    if (c.bar === 15) {
+      if (c.i % 4 === 2) air(c.g, c.t, 0.07);
+      if (c.i >= 10) skin(c.g, c.t, 0.04 + (c.i - 9) * 0.025, 1800);
+      if (c.i === 1) c.g.noise({ t: c.t, dur: c.sd * 15, gain: 0.08, attack: c.sd * 14, filter: { type: 'bandpass', freq: 500, to: 6000, q: 2 } });
+    }
+  },
+  // Home to Cebu, one more layer each bar.
+  (c) => {
+    const k = c.bar - 16;
+    const theme = { ...c, bar: 4 + k };
+    sing(theme, CEBU, tremolo, 0.085);
+    if (k >= 1) sing(theme, CEBU, soft, 0.05, -12);
+    if (k === 2) sing(theme, CEBU, harp, 0.045, 12);
+    kulintang(c, 0.045);
+    fiesta(c, [0.22, 0.28, 0.34][k]!);
+    if (c.i === 0 || c.i === 8) bass(c.g, c.t, c.chord[0]!, c.sd * 7, 0.14);
+    if (c.i === 0) pad(c.g, c.t, upper(c), c.sd * 17, 0.022);
+  },
+];
+
+function bestBar(c: Ctx): void {
+  const act = bestAct(c.bar);
+  const chords = BEST_CHORDS[act]!;
+  bestActs[act]!({ ...c, chord: chords[(c.bar - BEST_ACTS[act]!) % chords.length]! });
+}
+
+const bestReel = show('best', {
+  // The runner's grand hit and ring-out use the first of these: D.
+  chords: CEBU_CHORDS,
+  theme: CEBU,
+  voice: tremolo,
+  hit(c) {
+    const act = bestAct(c.bar);
+    if (act === 0) {
+      c.g.bell(c.t, hz(57), 2.4, 0.16);
+      taiko(c.g, c.t, 0.35);
+    } else if (act === 3) {
+      // A low gong under the clock.
+      c.g.bell(c.t, hz(47), 2, 0.16);
+      boom(c.g, c.t, 0.4, 80, 0.6);
+    } else {
+      boom(c.g, c.t, 0.45, 100, 0.45);
+      air(c.g, c.t, 0.1, 1.2, 4500);
+      if (act === 5) c.g.bell(c.t, hz(74), 1.8, 0.08);
+    }
+  },
+  hush: bestBar,
+  play: bestBar,
+});
+
 // Levels are measured trims: they bring every track to about the loudness of the Grand Finale.
 export const WORLD_TRACKS: Record<ShowId, TrackDef> = {
   nagaoka: { ...nagaoka, level: 1.72 },
@@ -789,4 +920,5 @@ export const WORLD_TRACKS: Record<ShowId, TrackDef> = {
   taipei: { ...taipei, level: 1.33 },
   cebu: { ...cebu, level: 1.57 },
   onesky: { ...oneSky, level: 1.84 },
+  best: { ...bestReel, level: 1.52 },
 };

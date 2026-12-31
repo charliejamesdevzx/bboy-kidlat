@@ -1,5 +1,5 @@
 import type { AudioEngine } from '../audio';
-import type { Vec3 } from '../engine/particle';
+import type { RGB, Vec3 } from '../engine/particle';
 import { createRng, range } from '../engine/rng';
 import { Scheduler } from '../engine/scheduler';
 import type { World } from '../engine/world';
@@ -7,6 +7,7 @@ import { byId, type FireworkMeta } from '../fireworks/catalog';
 import { EFFECTS, type Effect } from '../fireworks/effects';
 import { Fx, v3 } from '../fireworks/fx';
 import { C, fromHex } from '../fireworks/palette';
+import type { Reaction } from '../fireworks/reactions';
 
 export interface FireOptions { from?: number; instant?: boolean; silentCaption?: boolean }
 const MAX_SHOWS = 9;
@@ -21,6 +22,10 @@ export class Director {
   onCaption: (m: FireworkMeta) => void = () => {};
   onSay: (t: string) => void = () => {};
   onFired: (id: string) => void = () => {};
+  /** A show hands the sky to the player for a while (true), then takes it back. */
+  onInvite: (open: boolean) => void = () => {};
+  /** During that stretch: a firework has opened here, and can be played with. */
+  onOpen: (p: Vec3, r: number, col: RGB) => void = () => {};
 
   constructor(readonly audio: AudioEngine) {}
 
@@ -68,6 +73,13 @@ export class Director {
     if (o.instant) effect(this.fx, p);
     else this.fx.rise(v3(o.from ?? p.x * 0.7 + range(this.rng, -5, 5), 0.5), p, 0.62 + p.y * 0.0045, color, () => effect(this.fx, p));
     this.clock.current = prev;
+  }
+
+  /** Lets the last two fireworks go and plays what they become together. */
+  merge(r: Reaction, world: World): void {
+    for (const g of this.live.splice(-2)) this.clock.cancel(g);
+    const g = this.newGroup(); this.live.push(g);
+    const prev = this.clock.current; this.clock.current = g; r.run(this.fx, world); this.clock.current = prev;
   }
 
   stop(): void { this.clock.clear(); this.live = []; }

@@ -23,6 +23,9 @@ export function makeNoiseBank(ctx: BaseAudioContext): NoiseBank {
         v = (v + 0.02 * (Math.random() * 2 - 1)) / 1.02;
         d[i] = Math.max(-1, Math.min(1, v * 3.5));
       }
+      // The buffer loops: tilt it so the end meets the start, or the seam ticks.
+      const drift = d[d.length - 1]! - d[0]!;
+      for (let i = 0; i < d.length; i++) d[i] = d[i]! - (drift * i) / (d.length - 1);
     }),
     // Sparse decaying spikes: a firework's crackle tail in one cheap buffer.
     crackle: make(2.5, (d) => {

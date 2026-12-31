@@ -105,9 +105,9 @@ describe('world tracks', () => {
 });
 
 describe('world signatures', () => {
-  const expected = ['singapore', 'seoul', 'rio', 'montreal', 'liuyang', 'rhine', 'taipei', 'cebu', 'hanabisugbo', 'skyline', 'harbour', 'eternal', 'fiesta', 'aurorahanabi', 'alliance', 'dragonkidlat'];
+  const expected = ['singapore', 'seoul', 'rio', 'montreal', 'liuyang', 'rhine', 'taipei', 'cebu', 'hanabisugbo', 'skyline', 'harbour', 'eternal', 'fiesta', 'aurorahanabi', 'alliance', 'dragonkidlat', 'singularity'];
 
-  it('has all 16', () => {
+  it('has all 17', () => {
     expect(Object.keys(WORLD_SIGNATURES).sort()).toEqual([...expected].sort());
   });
 

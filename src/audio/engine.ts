@@ -237,6 +237,15 @@ export class AudioEngine {
     }, undefined);
   }
 
+  /** The mix as a stream, for recording a clip on this device. Null until sound has started. */
+  stream(): { stream: MediaStream; stop(): void } | null {
+    const g = this.graph;
+    if (!g || typeof g.ctx.createMediaStreamDestination !== 'function') return null;
+    const out = g.ctx.createMediaStreamDestination();
+    g.master.connect(out);
+    return { stream: out.stream, stop: () => { try { g.master.disconnect(out); } catch { /* already gone */ } } };
+  }
+
   suspend(): void {
     safe(() => {
       this.paused = true;

@@ -69,9 +69,10 @@ export const FIREWORKS: readonly FireworkMeta[] = [
   f('cebu', 'BBOY KIDLAT — Pride of the Philippines', 'Pride of PH', 'world', 'alamat', ['#2f7bff', '#ffd23c'], 'sun', 'Cebu, Philippines. Bagong taon. Bagong pag-asa. Padayon lang.', 9),
 
   // Fusions: two places, one new idea.
-  f('hanabisugbo', 'Hanabi ng Sugbo', 'Hanabi ng Sugbo', 'fusion', 'bigatin', ['#ff5b7a', '#ffd23c'], 'chrysanthemum', 'Japan × Pilipinas. Disiplinado, pero may torotot.', 8),
+  f('hanabisugbo', 'Hanabi ng Sugbo', 'Hanabi ng Sugbo', 'fusion', 'alamat', ['#ff5b7a', '#ffd23c'], 'chrysanthemum', 'Japan × Pilipinas. Disiplinado, pero may torotot.', 9),
+  f('singularity', 'Midnight Singularity', 'Singularity', 'fusion', 'alamat', ['#ffc23c', '#8f6bff'], 'saturn', 'Dubai × London. Alas-dose na. Pati oras, hinigop.', 9),
   f('skyline', 'Skyline Ascension', 'Skyline', 'fusion', 'bigatin', ['#ffd23c', '#2be0d0'], 'star', 'Dubai × Singapore. Lahat pataas. Pati renta.', 7),
-  f('harbour', 'Harbour of Dragons', 'Harbour Dragons', 'fusion', 'bigatin', ['#5bd1ff', '#ff3b30'], 'spiral', 'Sydney × Hong Kong. Dalawang dragon, isang parking.', 8),
+  f('harbour', 'Dragon of Two Harbours', 'Two Harbours', 'fusion', 'alamat', ['#5bd1ff', '#ff3b30'], 'spiral', 'Sydney × Hong Kong. Dalawang dragon, isang parking.', 8),
   f('eternal', 'Eternal Love', 'Eternal Love', 'fusion', 'bigatin', ['#ff6f9f', '#c9a0ff'], 'heart', 'Paris × Seoul. Para sa mga umaasa pa rin.', 8),
   f('fiesta', 'Fiesta Mundial', 'Fiesta Mundial', 'fusion', 'bigatin', ['#39e07a', '#ff3b30'], 'palm', 'Brazil × Pilipinas. Bawal ang nakaupo.', 8),
   f('aurorahanabi', 'Aurora Hanabi', 'Aurora Hanabi', 'fusion', 'bigatin', ['#39e0a0', '#ff9fd0'], 'galaxy', 'Canada × Japan. Tahimik na tahimik. Tapos, wow.', 8),

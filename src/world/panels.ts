@@ -5,7 +5,7 @@ import { h, type Child } from '../ui/dom';
 import { sachet } from '../ui/sachet';
 import { DEST_COPY } from './copy';
 import { FESTIVAL, tripSeconds } from './run';
-import { DEST_IDS, type DestId } from './score';
+import { DEST_IDS, type DestId, type ShowId } from './score';
 import { flag, ticketArt } from './ticket';
 
 const L = (): 0 | 1 | 2 => ({ en: 0, fil: 1, ceb: 2 } as const)[getLang()];
@@ -67,8 +67,9 @@ export function place(app: App, id: DestId): Child[] {
 }
 
 /** Boarding pass shown while the scenery changes. */
-export function boardingPass(id: DestId | 'onesky', n: number, of: number): HTMLElement {
+export function boardingPass(id: ShowId, n: number, of: number): HTMLElement {
   if (id === 'onesky') return h('div', { class: 'pass', role: 'status' }, h('b', {}, 'One Sky, One World'), h('span', {}, 'BBOY KIDLAT 2027'));
+  if (id === 'best') return h('div', { class: 'pass', role: 'status' }, h('b', {}, 'BEST OF BBOY KIDLAT'), h('span', {}, t('bestPass')));
   const c = DEST_COPY[id];
   return h('div', { class: 'pass', role: 'status' }, h('small', {}, `${flag(c.cc)} ${c.city}, ${c.country[L()]}${of > 1 ? `  ·  ${n} / ${of}` : ''}`), h('b', {}, byId(id)!.name));
 }

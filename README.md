@@ -21,6 +21,8 @@ Press **SINDIHAN NA!**, then:
 | Hold | Sunod-sunod na putok |
 | Pick a sachet in the tray | Choose a firework and launch it. "Bahala na" picks for you |
 | Auto / Slow-mo | Hands-free show / savour it |
+| Best of · 0:45 | Nagmamadali? The whole thing in 45 seconds |
+| Living Sky | Play with fireworks that are already open |
 
 ### Keyboard
 
@@ -34,12 +36,28 @@ Press **SINDIHAN NA!**, then:
 | P | Pause or resume |
 | S | Slow motion |
 | W | World Tour |
+| L | Living Sky |
 | Right arrow, during a tour | Next destination |
 | Esc | Close a panel, skip the finale, leave Relax |
 
+### Living Sky
+
+![Bending two fireworks, drawing a galaxy, and drawing a curtain of light](docs/living-sky.jpg)
+
+| Gesture | Mouse and keyboard | Ang mangyayari |
+| --- | --- | --- |
+| Drag | Drag, or arrow keys | The trails bend |
+| Pinch | Wheel, or + and - | The flowers grow or shrink |
+| Draw a circle | Draw, or G | A galaxy turns |
+| Draw a line | Draw, or C | A curtain of light pours |
+| Tap a firework | Click, or Enter | It has something more to say |
+| Pick a pair | Click, or 1 to 4 | Two fireworks meet and become one |
+
+Three of those pairs also find each other in free play: BBOY Kidlat + Nagaoka, Dubai + London, Sydney + Hong Kong. Launch one right after the other.
+
 ## Ang paninda
 
-Forty-nine on the shelf, sold tingi.
+Fifty on the shelf, sold tingi.
 
 ### Alamat
 
@@ -113,8 +131,9 @@ Two places, one new idea.
 | Paputok | Ang sabi |
 | --- | --- |
 | Hanabi ng Sugbo | Japan × Pilipinas. Disiplinado, pero may torotot. |
+| Midnight Singularity | Dubai × London. Alas-dose na. Pati oras, hinigop. |
 | Skyline Ascension | Dubai × Singapore. Lahat pataas. Pati renta. |
-| Harbour of Dragons | Sydney × Hong Kong. Dalawang dragon, isang parking. |
+| Dragon of Two Harbours | Sydney × Hong Kong. Dalawang dragon, isang parking. |
 | Eternal Love | Paris × Seoul. Para sa mga umaasa pa rin. |
 | Fiesta Mundial | Brazil × Pilipinas. Bawal ang nakaupo. |
 | Aurora Hanabi | Canada × Japan. Tahimik na tahimik. Tapos, wow. |
@@ -125,12 +144,14 @@ And **six are lihim**. We are not telling. The moon knows one, and so does your 
 
 ## Modes
 
+- **BEST OF BBOY KIDLAT**: 45 seconds, six scenes. In the middle, the sky is yours for a few seconds.
+- **Living Sky**: see above.
 - **Grand Finale**: 45 seconds, sound on.
 - **World Tour**: 16 destinations. *Express* is the signature shells in about a minute, *Festival* is five cities in about three, *Kumpleto* is all sixteen plus One Sky in under eleven. Travel to each skyline, or watch everything over Cebu. Pause, skip ahead or go home at any time.
 - **One Sky, One World**: the ultimate finale. Twelve acts, about 85 seconds, and it ends at home.
 - **Pasaporte**: watch a performance to the end and it gets stamped. Nothing is locked behind it.
 - **Museo**: each destination lists checked facts about the real event, kept apart from our own fiction. Sources: [docs/MUSEUM_SOURCES.md](docs/MUSEUM_SOURCES.md).
-- **Photo Mode**: freeze the sky, change the angle, long exposure, hide the buttons.
+- **Photo and director mode**: freeze, slow motion, camera positions or an automatic camera, exposure, trail length, long exposure, and frames for stories, squares and video. Records clips of up to 30 seconds where the browser can. Everything is saved on your device, nothing is uploaded.
 - **Quiet celebration** (in Settings): softer sound, gentler light, less motion.
 - **Fireworks Lab**: design your own (colours, pattern, spark shape, density, trail, glow, duration, sound), save up to 12, share by link.
 - **Show Composer**: arrange a 12-second show on a grid and share it.

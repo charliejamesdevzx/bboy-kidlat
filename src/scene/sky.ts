@@ -47,7 +47,7 @@ export function createSky(shared: Record<string, IUniform>): Mesh {
         for (int i = 0; i < ${MAX_FLASHES}; i++) {
           vec3 fd = normalize(uFlashPos[i].xyz - cameraPosition);
           float a = distance(d, fd);
-          glow += uFlashCol[i] * uFlashPos[i].w * (exp(-a * 6.0) * 0.040 + exp(-a * 1.9) * 0.009);
+          glow += uFlashCol[i] * uFlashPos[i].w * (exp(-a * 6.0) * 0.034 + exp(-a * 2.4) * 0.0045);
         }
         c = mix(c, cloud + glow * 1.7, cl);
         c += glow * (0.45 + 0.75 * n);

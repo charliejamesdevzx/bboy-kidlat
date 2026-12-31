@@ -112,12 +112,12 @@ export function phoenix(h: number, t: number, o: PhoenixPose, dot: (x: number, y
 }
 
 /** Draws the phoenix for `seconds`. `at` gives its position, `pose` its posture (u 0..1). */
-export function flyPhoenix(fx: Fx, seconds: number, h: number, at: (u: number, t: number) => Vec3, pose: (u: number, t: number) => PhoenixPose, bright = 1): void {
+export function flyPhoenix(fx: Fx, seconds: number, h: number, at: (u: number, t: number) => Vec3, pose: (u: number, t: number) => PhoenixPose, bright = 1, dye: (c: RGB) => RGB = (c) => c): void {
   fx.animate(seconds, 30, (t, u) => {
     const p = at(u, t); let i = 0; const thin = fx.host.density < 0.55 ? 2 : 1;
-    phoenix(h, t, pose(u, t), (x, y, c, s) => { if (i++ % thin === 0) fx.host.emit(p.x + x, p.y + y, p.z, 0, 0, 0, { life: LIVE, size: s, a: scale(c, 0.62 * bright), drag: 1 }); });
+    phoenix(h, t, pose(u, t), (x, y, c, s) => { if (i++ % thin === 0) fx.host.emit(p.x + x, p.y + y, p.z, 0, 0, 0, { life: LIVE, size: s, a: scale(dye(c), 0.62 * bright), drag: 1 }); });
     // Embers fall from the feathers.
-    if (fx.rng() < 0.8) fx.host.emit(p.x + fx.r(-0.42, 0.42) * h, p.y + fx.r(0, 0.22) * h, p.z, fx.r(-1.5, 1.5), fx.r(-3, 0), 0, { life: 2, lifeVar: 0.4, size: 0.26, a: C.gold, b: C.ember, trail: 0.3, gravity: 3, twinkle: 0.9 });
-    if (Math.round(t * 30) % 16 === 0) fx.host.flash(p, C.amber, 0.5, 2);
+    if (fx.rng() < 0.8) fx.host.emit(p.x + fx.r(-0.42, 0.42) * h, p.y + fx.r(0, 0.22) * h, p.z, fx.r(-1.5, 1.5), fx.r(-3, 0), 0, { life: 2, lifeVar: 0.4, size: 0.26, a: dye(C.gold), b: dye(C.ember), trail: 0.3, gravity: 3, twinkle: 0.9 });
+    if (Math.round(t * 30) % 16 === 0) fx.host.flash(p, dye(C.amber), 0.5, 2);
   });
 }

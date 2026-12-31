@@ -27,6 +27,21 @@ function sketch(s: Show, p: Vec3, h: number, strokes: readonly Stroke[], gap: nu
 }
 
 /**
+ * A launch point out on the water at depth z (-12 near the shore we watch from, -55 far out), placed so that it
+ * still lines up with normalised x on screen: the three depths layer instead of piling up.
+ */
+const deep = (s: Show, nx: number, z: number): Vec3 => v3(s.x(nx) * ((72 - z) / 102), 0.6, z);
+/** `n` barges across the water at one depth. */
+function fleet(s: Show, bar: number, z: number, n: number, o: FanOpts, reach = 0.92): void {
+  s.at(bar, () => { for (let i = 0; i < n; i++) { const u = (i / (n - 1)) * 2 - 1; s.fan(deep(s, u * reach, z), { ...o, lean: u * 0.12, quiet: i % 3 !== 0 }); } });
+}
+/** Where a waterfall lands: the water throws a little of it back. */
+function splash(s: Show, bar: number, bars: number, x0: number, x1: number, col: RGB): void {
+  const { fx } = s;
+  s.motion(bar, bars, () => { for (let i = 0; i < 6; i++) fx.host.emit(x0 + (x1 - x0) * s.rng(), 0.4, fx.r(-31, -27), fx.r(-3, 3), fx.r(2, 9), 0, { life: 0.75, lifeVar: 0.4, size: 0.3, a: col, b: C.ember, gravity: 14, drag: 1, twinkle: 0.8, trail: 0.08 }); }, 30);
+}
+
+/**
  * Sydney: the bridge is the instrument. Nine stations on the arch fire along its normals, so every chord is
  * a sunburst with the arch as its horizon; the sky answers with a second, larger arch.
  */
@@ -68,11 +83,17 @@ export function sydney(s: Show): void {
   sweep(6.25, 0.5, 13, 1, { col: C.red, col2: C.gold, power: 36 }); sweep(6.25, 0.5, 13, -1, { col: C.ice, col2: C.blue, power: 36 });
   s.row(6.5, 10, { n: 5, spread: 0.5, leanOut: -0.25, col: C.blue, col2: C.silver, power: 42 });
   s.pulse(4, 7, 0.45); s.glow(4, { a: C.red, b: C.blue, neon: 0.85, speed: 1.6 });
+  // Barges in three depths: low and broad close by, tall silver needles far out.
+  for (const b of [4.25, 5.25, 6.5]) fleet(s, b, -12, 4, { n: 7, spread: 2, power: 12, col: C.gold, life: 1.3, tail: 0.6 }, 0.8);
+  for (const b of [4.75, 6]) fleet(s, b, -55, 6, { n: 2, spread: 0.1, power: 52, col: C.ice, col2: C.blue, life: 2.4, tail: 1.3 });
 
   // The waterfall: everything stops, and gold pours from the deck.
   s.glow(7.2, { a: C.gold, b: C.amber, neon: 0.3, windows: 0.3, speed: 0.4 });
   s.cam(7.2, { y: 5, z: 68, ly: 21 }, 1.6);
   s.curtain(7.3, 2.9, -36 * k, 36 * k, () => 8.7 * k, C.gold, 17);
+  // The lip of the fall is a solid bright edge, which is what gives it weight.
+  s.motion(7.3, 2.6, (u) => { for (let i = 0; i < 4; i++) fx.host.emit(fx.r(-36, 36) * k * Math.min(1, u * 5), 8.7 * k, -29.4, 0, fx.r(-7, -3), 0, { life: 0.8, size: 0.44, a: C.champagne, m: C.gold, b: C.ember, trail: 0.9, drag: 0.3, gravity: 16 }); });
+  splash(s, 7.7, 2.6, -36 * k, 36 * k, C.gold);
   s.say(8, 'Ganyan talaga: ’pag bumuhos ang biyaya, basa ang buong tulay.');
   // The sails open like white fans above it.
   s.at(9, () => { s.fan(s.spot(a.sail!), { n: 7, spread: 1, lean: 0.3, col: C.white, col2: C.silver, power: 22, sequence: 0.5 }); });
@@ -82,6 +103,9 @@ export function sydney(s: Show): void {
   s.cam(9.8, { y: 8, z: 86, ly: 25 }, 2);
   s.glow(10, { a: C.red, b: C.blue, neon: 0.9, windows: 0.6, speed: 1.6 });
   s.row(10, 11, { n: 5, spread: 0.6, leanOut: 0.2, power: 38, col: C.gold });
+  fleet(s, 10.5, -55, 7, { n: 3, spread: 0.24, power: 50, col: C.red, col2: C.gold, life: 2.4, tail: 1.3 });
+  for (const b of [11.5, 12.25, 12.75]) fleet(s, b, -12, 5, { n: 7, spread: 1.9, power: 13, col: C.champagne, col2: C.gold, life: 1.3, tail: 0.6 });
+  fleet(s, 13, -55, 8, { n: 1, spread: 0, power: 56, col: C.silver, col2: C.blue, life: 2.4, tail: 1.5 });
   s.at(10, () => { for (const [q, d] of [[a.pylonL!, -1], [a.pylonR!, 1]] as const) s.fan(s.spot(q), { n: 5, spread: 0.7, lean: d * 0.5, col: C.red, power: 32 }); });
   skyArch(10.5, 6, 13, (i) => (i % 2 ? [C.gold, C.red] : [C.blue, C.silver]), { y: 0.72 });
   chord(11, { n: 3, spread: 0.24, col: C.silver, col2: C.blue, power: 34 });
@@ -98,11 +122,13 @@ export function sydney(s: Show): void {
   s.glow(14, { a: C.gold, b: C.red, neon: 1, windows: 0.8, speed: 1 });
   chord(14, (i) => ({ n: 7, spread: 0.36, col: i % 2 ? C.gold : C.white, col2: C.gold, power: 36, life: 2.4, tail: 1.2 }));
   s.curtain(14, 1.5, -36 * k, 36 * k, () => 8.7 * k, C.gold, 15);
+  splash(s, 14.3, 1.6, -36 * k, 36 * k, C.gold);
+  fleet(s, 14, -12, 7, { n: 5, spread: 1.6, power: 16, col: C.gold, life: 2, tail: 1 });
   s.row(14, 12, { n: 5, spread: 0.7, leanOut: 0.35, power: 40, col: C.gold, life: 2.4 });
   skyArch(14, 9, 17, (i) => ([[C.red, C.red], [C.silver, C.blue], [C.gold, C.ember]] as const)[i % 3]!, { count: 100, y: 0.86, spread: 0.12 });
   s.at(14, () => { const p = s.p(0, 0.9); fx.boom(p, 'heavy', 1.7, C.gold, 0.3); });
   // The echo: one long golden ray from every station, each ending in a weeping palm.
-  s.at(14.3, () => { for (let i = 0; i < 9; i += 2) { const { p, lean } = on(i / 4 - 1); const q = v3(p.x + Math.sin(lean) * 26 * k, Math.min(fx.topY, p.y + Math.cos(lean) * 26 * k)); fx.burst(q, 'chrysanthemum', 21, 70, weep(C.kin, { life: 5.2, trail: 2 })); } fx.audio.boom('willow', 1, 0); });
+  s.at(14.3, () => { for (let i = 0; i < 9; i += 2) { const { p, lean } = on(i / 4 - 1); const q = v3(p.x + Math.sin(lean) * 26 * k, Math.min(fx.topY, p.y + Math.cos(lean) * 26 * k)); fx.burst(q, 'chrysanthemum', 21, 70, weep(C.champagne, { m: C.gold, life: 5.2, trail: 2 })); } fx.audio.boom('willow', 1, 0); });
   s.glow(15, { neon: 0.45, speed: 0.4 });
 }
 
@@ -117,7 +143,7 @@ const ROSE: readonly (readonly [Stroke, number])[] = (() => {
   return out;
 })();
 function rose(s: Show, p: Vec3, h: number, a: RGB, b: RGB, life: number): void {
-  for (const [st, u] of ROSE) sketch(s, p, h, [st], 0.62, { life, lifeVar: 0.1, size: 0.42, a: mix(a, b, u), b: scale(mix(a, b, u), 0.6), drag: 3, gravity: 0.7, hold: life * 0.55, twinkle: 0.15, trail: 0.12 });
+  for (const [st, u] of ROSE) sketch(s, p, h, [st], 0.62, { life, lifeVar: 0.1, size: 0.42, a: mix(mix(a, b, u), C.white, 0.3), m: mix(a, b, u), b: scale(mix(a, b, u), 0.4), drag: 3, gravity: 0.7, hold: life * 0.55, twinkle: 0.15, trail: 0.12 });
 }
 
 /**
@@ -271,6 +297,8 @@ export function london(s: Show): void {
   s.glow(6, { neon: 0.45, speed: 1 });
   s.run(6, 1, 4, (_u, i) => { for (const d of [-1, 1]) s.fan(v3(s.x(d * (0.95 - i * 0.22)), 0.6), { n: 5, spread: 0.55, lean: d * 0.15, power: 42, col: RWB[i % 3]!, col2: RWB[i % 3]!, life: 2 }); });
   s.run(6.25, 0.75, 3, (_u, i) => { for (const q of [a.bridgeL!, a.bridgeR!, a.clock!]) s.fan(s.spot(q), { n: 3, spread: 0.3, power: 24, col: RWB[i]!, col2: C.silver, quiet: true }); });
+  // Above each volley a pair of flowers opens, white first, so the answer reaches the sky.
+  for (const [b, x, y, c] of [[6.5, 0.82, 0.58, C.red], [6.75, 0.55, 0.82, C.blue], [7.5, 0.8, 0.74, C.red], [7.75, 0.5, 0.6, C.blue]] as const) for (const d of [-1, 1]) s.bloom(b, x * d, y, [{ r: 13, n: 84, a: C.white, b: c, o: { m: c, trail: 0.5 } }], { size: 0.6, smoke: 0.2 });
   // Diagonals over the water, corner to corner.
   s.cross(7, 0.9, 7, C.red, C.blue, 60);
   s.run(7.25, 0.7, 5, (u) => { for (const d of [-1, 1]) s.fan(v3(s.x(d * (0.35 + 0.6 * u)), 0.6), { n: 3, spread: 0.2, lean: d * 0.35, power: 46, col: C.white, col2: C.silver, quiet: true }); });
@@ -303,11 +331,11 @@ export function hongkong(s: Show): void {
   const { fx, k } = s; const a = ANCHORS.hongkong;
   const roofs = [a.roof1!, a.roof2!, a.braced!, a.roof3!, a.crown!, a.roof4!, a.roof5!, a.roof6!].map((q) => s.spot(q));
   const race = (bar: number, bars: number, dir: 1 | -1, col: RGB, o: FanOpts = {}): void => s.run(bar, bars, 8, (_u, i) => { const p = roofs[dir > 0 ? i : 7 - i]!; fx.host.flash(p, col, 0.3, 2); s.fan(p, { n: 1, spread: 0, power: 26, col, life: 1.7, tail: 0.9, ...o, quiet: i % 2 > 0 }); });
-  /** Three ranks of barge fans, low and wide in front, tall and narrow behind. */
+  /** Three ranks of barge fans: low and wide close by, the skyline's own row, tall and narrow far out. */
   const ranks = (bar: number, step: number): void => {
-    s.row(bar, 9, { n: 7, spread: 1.7, power: 17, col: C.red, life: 1.6 });
+    fleet(s, bar, -12, 6, { n: 7, spread: 1.9, power: 13, col: C.red, col2: C.gold, life: 1.4, tail: 0.6 });
     s.row(bar + step, 8, { n: 5, spread: 0.9, power: 27, col: C.gold, reach: 0.84 });
-    s.row(bar + step * 2, 7, { n: 3, spread: 0.3, power: 40, col: C.red, col2: C.gold, reach: 0.72 });
+    fleet(s, bar + step * 2, -55, 7, { n: 3, spread: 0.2, power: 54, col: C.red, col2: C.gold, life: 2.4, tail: 1.3 }, 0.8);
   };
 
   s.cam(0, { y: 6, z: 74, ly: 22 }, 1);
@@ -317,9 +345,11 @@ export function hongkong(s: Show): void {
   s.cam(1.8, { y: 8, z: 84, ly: 24 }, 2);
   s.wave(2, 0.9, 9, 1, { n: 5, spread: 0.6, power: 38, col: C.gold }); s.wave(3, 0.9, 9, -1, { n: 5, spread: 0.6, power: 42, col: C.red, col2: C.red });
   // Red lantern flowers follow each wave across, one per district.
-  s.run(2.5, 0.8, 5, (_u, i) => { const p = s.p(-0.8 + i * 0.4, 0.6 + 0.12 * (i % 2)); fx.boom(p, 'peony', 0.6, C.red, 0.2); s.flower(p, [{ r: 11, n: 70, a: C.red }, { r: 5, n: 24, a: C.gold, look: 'dot' }]); });
+  s.run(2.5, 0.8, 5, (_u, i) => { const p = s.p(-0.8 + i * 0.4, 0.6 + 0.12 * (i % 2)); fx.boom(p, 'peony', 0.6, C.red, 0.2); s.flower(p, [{ r: 11, n: 70, a: C.champagne, b: C.red, o: { m: C.red } }, { r: 5, n: 24, a: C.gold, look: 'dot' }]); });
   s.run(3.5, 0.8, 5, (_u, i) => { const p = s.p(0.8 - i * 0.4, 0.72 - 0.12 * (i % 2)); fx.boom(p, 'peony', 0.6, C.gold, 0.2); s.flower(p, [{ r: 11, n: 70, a: C.gold, b: C.kin }, { r: 5, n: 24, a: C.red, look: 'dot' }]); });
   race(3, 0.5, 1, C.champagne, { n: 3, spread: 0.4 });
+  fleet(s, 2.5, -55, 6, { n: 2, spread: 0.1, power: 52, col: C.champagne, col2: C.gold, life: 2.4, tail: 1.3 });
+  fleet(s, 3.5, -12, 5, { n: 5, spread: 1.7, power: 12, col: C.red, life: 1.3, tail: 0.5 });
   ranks(4, 0.25);
   // Lucky eights: gold over red, one pair.
   for (const [b, x] of [[4.9, -0.45], [5.1, 0.45]] as const) s.shell(b, x, 0.62, C.gold, (p) => {

@@ -1,7 +1,8 @@
-import { flyPhoenix } from '../../fireworks/creatures';
+import { flyPhoenix, type PhoenixPose } from '../../fireworks/creatures';
 import { v3 } from '../../fireworks/fx';
+import type { RGB, Style } from '../../engine/particle';
 import { C, hue, mix, scale } from '../../fireworks/palette';
-import { star, weep, type Layer, type Show } from '../show';
+import { star, weep, type Layer, type ShellOpts, type Show } from '../show';
 
 /**
  * Nagaoka: hope after loss. White shells in silence, gold rising from the whole riverbank,
@@ -18,19 +19,36 @@ export function nagaoka(s: Show): void {
   s.wave(2.2, 1.5, 9, 0, { n: 3, spread: 0.5, power: 30, col: C.kin, life: 2.2, tail: 1.1 });
   for (const [b, x, y, a] of [[3, -0.62, 0.55, C.blue], [3, 0.62, 0.55, C.blue], [3.5, -0.28, 0.72, C.white], [3.5, 0.28, 0.72, C.white]] as const)
     s.bloom(b, x, y, [{ r: 15, n: 130, a, b: C.gold }, { r: 7, n: 40, a: C.gold, look: 'dot' }], { size: 0.8 });
-  for (const x of [-0.8, -0.4, 0, 0.4, 0.8]) s.bloom(4 + Math.abs(x) * 0.5, x, 0.62 + (1 - Math.abs(x)) * 0.2, [{ r: 19, n: 130, a: C.kin, look: 'weep' }], { size: 0.8 });
+  // No two barges aim quite alike: the arc of willows leans and breathes.
+  for (const [x, y, late] of [[-0.83, 0.6, 0.42], [-0.42, 0.8, 0.2], [0.03, 0.74, 0], [0.38, 0.86, 0.25], [0.8, 0.66, 0.38]] as const) s.bloom(4 + late, x, y, [{ r: 17 + y * 4, n: 130, a: C.kin, look: 'weep' }], { size: 0.8, from: x * 0.8 + 0.06 });
   s.row(4, 9, { n: 5, spread: 0.7, leanOut: 0.18, col: C.gold, power: 32 });
   s.row(4.5, 8, { n: 3, spread: 0.4, col: C.ice, col2: C.blue, power: 26, reach: 0.82 });
   s.row(5, 9, { n: 5, spread: 0.9, leanOut: -0.2, col: C.kin, power: 34 });
   // Quiet. Then the bird.
   s.cam(5.6, { y: 7, z: 68, ly: 27 }, 1.6);
   s.glow(5.8, { neon: 0.12, windows: 0.2 });
-  const h = Math.min(50 * k, s.W * 1.75); const cy = (u: number): number => s.y(0.42 + 0.2 * Math.min(1, u * 1.6));
+  const h = Math.min(56 * k, s.W * 1.55); const cy = (u: number): number => s.y(0.4 + 0.18 * Math.min(1, u * 1.6));
   const secs = 3.1 * s.bar;
+  // One wingbeat to the bar: the wings are high on the downbeat and sweep down after it.
+  const phase = (t: number): number => (5.9 + t / s.bar) * Math.PI * 2;
+  const at = (u: number, t: number): ReturnType<typeof v3> => v3(Math.sin(t * 0.55) * 2.2, cy(u) - Math.cos(phase(t) - 0.7) * 1.4 * k);
+  const pose = (u: number, t: number): PhoenixPose => ({ grow: Math.min(1.2, u * 4.5), spread: Math.min(1, 0.25 + u * 2.6), beat: Math.cos(phase(t)) * 0.9 + 0.08 });
   s.at(5.9, () => {
     fx.audio.boom('chime', 1, 0);
-    flyPhoenix(fx, secs, h, (u, t) => v3(Math.sin(t * 0.7) * 1.5, cy(u) + Math.sin(t * 2.2) * 0.8 * k), (u, t) => ({ grow: Math.min(1.2, u * 4.5), spread: Math.min(1, 0.25 + u * 2.6), beat: Math.sin(t * 2.35) * 0.85 + 0.12 }));
+    flyPhoenix(fx, secs, h, at, pose);
+    // Feathers come loose at the wingtips and hang in the air, so each stroke leaves its wake.
+    fx.animate(secs, 20, (t, u) => {
+      const o = pose(u, t); if (o.spread < 0.9) return;
+      const p = at(u, t); const a1 = 0.42 + 0.42 * o.beat; const a2 = 0.16 + 0.66 * (o.beat * 0.8 + 0.2 * Math.sin(t * 1.7));
+      for (const d of [-1, 1]) for (const [q, len] of [[0.3, 0.3], [-0.1, 0.29], [-0.5, 0.26], [-0.9, 0.22]] as const) {
+        const x = 0.045 + 0.17 * (Math.cos(a1) + Math.cos(a2)) + len * Math.cos(a2 + q); const y = 0.055 + 0.17 * (Math.sin(a1) + Math.sin(a2)) + len * Math.sin(a2 + q);
+        fx.host.emit(p.x + d * x * h, p.y + y * h, p.z - 0.5, d * fx.r(0.5, 2.5), fx.r(-2.5, 0), 0, { life: 1.7, lifeVar: 0.25, size: 0.27, a: C.gold, m: C.amber, b: C.ember, trail: 0.85, drag: 1.3, gravity: 3.6, twinkle: 0.55 });
+      }
+    });
   });
+  // Around the bird, gold cascades walk out to both banks and hang there.
+  if (s.W > 45) for (const [b, x, y] of [[6.5, 0.8, 0.66], [7.15, 0.96, 0.5], [7.8, 0.74, 0.86]] as const) for (const d of [-1, 1])
+    s.bloom(b + (d > 0 ? 0.18 : 0), d * x, y + d * 0.03, [{ r: 13, n: 62, a: C.champagne, look: 'weep', o: { m: C.kin, life: 5.6, trail: 2.2, gravity: 4.6 } }], { size: 0.55, boom: 'willow', smoke: 0.2 });
   s.curtain(6.6, 2.5, -s.W * 1.05, s.W * 1.05, () => 9 * k, C.champagne, 7);
   s.wave(7, 1.6, 7, 0, { n: 2, spread: 0.5, power: 27, col: C.kin, tail: 1.2, life: 2.2 });
   // Its feathers scatter, and every feather becomes a firework.
@@ -48,7 +66,9 @@ export function nagaoka(s: Show): void {
   // The Phoenix wall: thirteen willows, edge to edge, on one downbeat.
   s.row(9.4, 11, { n: 5, spread: 0.9, col: C.gold, power: 36, leanOut: 0.15 });
   s.row(9.7, 10, { n: 3, spread: 0.5, col: C.white, col2: C.gold, power: 42, reach: 0.86 });
-  for (let i = 0; i < 9; i++) { const x = -0.96 + i * 0.24; s.bloom(10, x, 0.66 + 0.2 * Math.cos(x * 1.5) - (i % 2) * 0.1, [{ r: 22, n: 76, a: C.kin, look: 'weep', o: { life: 6.4, trail: 2.1 } }, ...(i % 2 ? [] : [{ r: 9, n: 36, a: C.ice, b: C.blue, look: 'dot' } as Layer])], { size: i === 4 ? 1.65 : 0.7, boom: i === 4 ? 'heavy' : 'willow', smoke: 0.4 }); }
+  // Kamuro from bank to bank, opening from the middle: long hanging tails that fall all the way to the water.
+  ([[0, 0.72], [-0.25, 0.9], [0.23, 0.56], [-0.5, 0.6], [0.48, 0.86], [-0.73, 0.82], [0.75, 0.62], [-0.97, 0.56], [0.97, 0.76]] as const).forEach(([x, y], i) =>
+    s.bloom(10 + Math.abs(x) * 0.22, x, y, [{ r: i ? 19 : 25, n: i ? 70 : 100, a: C.champagne, look: 'weep', o: { m: C.kin, life: 6.4, trail: 2.4, gravity: 4.8 } }, ...(i % 2 ? [{ r: 8, n: 30, a: C.ice, b: C.blue, look: 'dot' } as Layer] : [])], { size: i ? 0.7 : 1.65, boom: i ? 'willow' : 'heavy', smoke: 0.4, from: x * 0.85 }));
   s.at(10.35, () => { const c = s.p(0, 0.86); fx.boom(c, 'willow', 1.1, C.kin); fx.burst(c, 'chrysanthemum', 38, 190, weep(C.kin, { life: 7, trail: 2.4, gravity: 3.4 })); });
   s.say(10.5, 'Isang libong hiling, isang langit.');
   s.glow(11, { neon: 0.25, windows: 0.4, speed: 0.4 });
@@ -56,32 +76,51 @@ export function nagaoka(s: Show): void {
 
 /** Omagari: one centre, one perfect shell at a time, silence as part of the drawing. */
 export function hanabi(s: Show): void {
-  const { fx } = s;
+  const { fx, k } = s;
   s.glow(0, { a: C.amber, b: C.red, neon: 0.45, windows: 0.5, speed: 0.3 });
   s.cam(0, { y: 6, z: 70, ly: 27 }, 2);
-  // Ware-mono: chrysanthemums that change colour from the heart outwards.
-  s.bloom(0.7, 0, 0.72, [{ r: 25, n: 300, a: C.kin, b: C.red }, { r: 14, n: 110, a: C.ice, b: C.violet, look: 'dot' }, { r: 6, n: 40, a: C.white, look: 'dot' }], { size: 1 });
-  s.bloom(1.75, -0.46, 0.62, [{ r: 19, n: 220, a: C.rose, b: C.violet, look: 'dot' }, { r: 11, n: 90, a: C.gold, look: 'dot' }], { size: 0.9 });
-  s.bloom(2.05, 0.46, 0.62, [{ r: 19, n: 220, a: C.turq, b: C.blue, look: 'dot' }, { r: 11, n: 90, a: C.white, b: C.rose, look: 'dot' }], { size: 0.9 });
-  // Five concentric rings, ring by ring.
-  s.shell(3, 0, 0.74, C.white, (p) => { [C.white, C.rose, C.gold, C.turq, C.violet].forEach((c, i) => fx.after(i * 0.09, () => fx.burst(p, 'ring', 6 + i * 5.2, 40 + i * 26, star(c, i % 2 ? C.white : C.gold, { drag: 3.2, life: 2.6, trail: 0.25, gravity: 1.2, hold: 1 })))); }, { size: 1.1, boom: 'ring' });
+  // Everything here is drawn twice, left and right of one axis, on the same beat.
+  const pair = (b: number, x: number, y: number, layers: readonly Layer[], o: ShellOpts = {}): void => { for (const d of [-1, 1]) s.bloom(b, d * x, y, layers, o); };
+  // A ring of stars: hollow, so dark sky separates it from the next one. Spaced widely enough that each
+  // star and its spoke stay visible. `m` and `b` are its two colour changes.
+  const ring = (r: number, a: RGB, m: RGB, b: RGB, delay = 0, o: Partial<Style> = {}): Layer => ({ r, n: Math.round(12 + r * 2.7), a, b, pattern: 'ring', delay, o: { m, life: 3.2, drag: 2.8, gravity: 1.3, hold: 1, trail: 0.3, lifeVar: 0.03, size: 0.46, ...o } });
+  const beat = s.bar / 16;
+  // Ware-mono: a chrysanthemum that turns gold, pale blue, crimson.
+  s.bloom(0.7, 0, 0.72, [ring(25, C.kin, C.ice, C.red, 0, { trail: 0.9 }), ring(16, C.violet, C.rose, C.amber, beat, { size: 0.52 }), ring(7, C.ice, C.gold, C.violet, beat * 2, { size: 0.46 })], { size: 1 });
+  pair(1.75, 0.5, 0.62, [ring(18, C.rose, C.champagne, C.violet, 0, { trail: 0.7 }), ring(10, C.gold, C.turq, C.blue, beat)], { size: 0.85 });
+  pair(2.3, 0.78, 0.84, [ring(12, C.turq, C.white, C.blue, 0, { trail: 0.35 }), ring(5.5, C.white, C.rose, C.red, beat)], { size: 0.6 });
+  // Five concentric rings, ring by ring, and each turns colour in the same order it arrived.
+  s.shell(3, 0, 0.74, C.white, (p) => { [C.white, C.rose, C.gold, C.turq, C.violet].forEach((c, i) => fx.after(i * beat, () => fx.burst(p, 'ring', 6 + i * 5.2, 40 + i * 26, star(c, i % 2 ? C.white : C.gold, { m: [C.gold, C.violet, C.turq, C.rose, C.ice][i]!, drag: 3.2, life: 2.9, lifeVar: 0.02, trail: 0.25, gravity: 1.2, hold: 1 })))); }, { size: 1.1, boom: 'ring' });
   // A field of flowers with proper petals and stamens.
   const petals = (p: ReturnType<typeof v3>, r: number, n: number, a = C.rose, b = C.white): void => {
     fx.burst(p, (i, c) => { const t = (i / c) * Math.PI * 2; const w = Math.abs(Math.cos((n * t) / 2)) ** 0.6; const ring = i % 3; const l = (0.34 + 0.66 * w) * (1 - ring * 0.13); return [Math.cos(t) * l, Math.sin(t) * l, 0]; }, r, 210, star(a, b, { drag: 3.4, life: 2.7, trail: 0.3, gravity: 1.4, hold: 1 }));
     fx.burst(p, 'chrysanthemum', r * 0.3, 40, { life: 2.3, size: 0.5, a: C.gold, drag: 3.4, gravity: 1.4, hold: 1, twinkle: 0.4 });
   };
-  s.shell(4, -0.42, 0.64, C.rose, (p) => petals(p, 17, 6), { size: 0.9 }); s.shell(4.25, 0.42, 0.7, C.violet, (p) => petals(p, 17, 8, C.violet, C.ice), { size: 0.9 }); s.shell(4.5, 0, 0.84, C.gold, (p) => petals(p, 20, 5, C.gold, C.rose), { size: 1 });
+  for (const d of [-1, 1]) s.shell(4, d * 0.46, 0.64, C.violet, (p) => petals(p, 17, 8, C.violet, C.ice), { size: 0.9 });
+  s.shell(4.5, 0, 0.82, C.gold, (p) => petals(p, 21, 5, C.gold, C.rose), { size: 1 });
   s.say(5.1, 'Tamaya~! Kagiya~!');
   // Senrin: a held breath, then a thousand small flowers.
-  s.shell(5.95, 0, 0.66, C.silver, (p) => { fx.burst(p, 'chrysanthemum', 22, 60, { life: 0.7, size: 0.2, a: C.dim, drag: 3 }); fx.after(0.55, () => s.senrin(p, 34, 17, 34, (i) => hue(i * 0.137, 1.3), 5.4)); }, { size: 0.6, boom: 'soft' });
+  s.shell(5.95, 0, 0.66, C.silver, (p) => {
+    fx.burst(p, 'ring', 20, 60, { life: 0.7, size: 0.2, a: C.dim, drag: 3 });
+    // The small flowers open in mirrored pairs along a golden spiral, inner ones first.
+    fx.after(0.55, () => { for (let i = 0; i < 17; i++) { const a = i * 2.39996; const l = Math.sqrt((i + 0.6) / 17); const x = Math.abs(Math.cos(a)) * l * 34 * k + 2.6 * k; const y = Math.sin(a) * l * 17 * k;
+      fx.after(i * 0.028, () => { for (const d of [-1, 1]) fx.burst(v3(p.x + d * x, p.y + y), (j, n) => { const q = (j / n) * Math.PI * 2; const r = j % 3 ? 1 : 0.45; return [Math.cos(q) * r, Math.sin(q) * r, 0]; }, 4.3, 24, star(hue(i * 0.137, 1.3), C.white, { m: hue(i * 0.137 + 0.4, 1.2), life: 1.5, trail: 0.45, drag: 3.2, size: 0.38 })); }); } fx.audio.boom('crackle', 0.7, 0); });
+  }, { size: 0.6, boom: 'soft' });
   s.cam(6.4, { y: 7, z: 78, ly: 27 }, 1.4);
   // Creative set: fans in fives with flowers standing on them.
   s.row(6.9, 5, { n: 9, spread: 1.5, col: C.gold, power: 27, reach: 0.8 });
   s.glow(7, { neon: 0.9, pulse: 0.5 });
-  for (const [b, y] of [[7, 0.5], [7.5, 0.72]] as const) [-0.7, -0.35, 0, 0.35, 0.7].forEach((x, i) => s.bloom(b + Math.abs(x) * 0.18, x, y + (1 - Math.abs(x)) * 0.12, [{ r: 12, n: 110, a: hue(0.86 + i * 0.09 + b, 1.3), b: C.gold, look: b === 7 ? 'dot' : 'star' }, { r: 5, n: 26, a: C.white, look: 'dot' }], { size: 0.7 }));
+  for (const [b, y] of [[7, 0.44], [7.5, 0.8]] as const) [-0.7, -0.35, 0, 0.35, 0.7].forEach((x) => s.bloom(b + Math.abs(x) * 0.18, x, y + (1 - Math.abs(x)) * 0.12, [ring(9.5, hue(0.86 + Math.abs(x) * 0.5 + b, 1.3), C.champagne, C.gold, 0, { life: 2.2, trail: b === 7 ? 0.12 : 0.7, size: b === 7 ? 0.62 : 0.42 }), ring(4, C.white, C.rose, C.violet, beat, { life: 2 })], { size: 0.7 }));
   s.row(7.6, 5, { n: 5, spread: 0.8, col: C.silver, col2: C.violet, power: 34, reach: 0.8 });
-  // Yae-shin: five nested spheres, then the kamuro crown.
-  s.bloom(8, 0, 0.66, [{ r: 30, n: 380, a: C.kin, b: C.red, o: { life: 3.4, trail: 1.1 } }, { r: 24, n: 190, a: C.violet, b: C.ice, look: 'dot' }, { r: 17, n: 120, a: C.turq, b: C.white, look: 'dot' }, { r: 11, n: 70, a: C.rose, look: 'dot' }, { r: 5, n: 34, a: C.white, look: 'dot' }], { size: 1.7, boom: 'heavy' });
-  s.shell(8.45, 0, 0.68, C.kin, (p) => { fx.burst(p, 'chrysanthemum', 33, 440, weep(C.kin, { life: 6.4, trail: 2.2, gravity: 3.6 })); fx.after(1.6, () => fx.crackle(p, 34, 130, scale(mix(C.gold, C.white, 0.4), 0.8))); }, { size: 1.6, boom: 'willow' });
+  // Yae-shin, the one nobody else fires: five hollow spheres a sixteenth apart, outermost first,
+  // every one changing colour twice, so the change runs inwards like a ripple.
+  s.bloom(8, 0, 0.66, [
+    ring(31, C.kin, C.ice, C.red, 0, { life: 3.6, trail: 1 }), ring(27.5, C.kin, C.ice, C.red, 0, { life: 3.6, size: 0.28, trail: 0.1 }),
+    ring(22, C.violet, C.rose, C.gold, beat, { life: 3.4, size: 0.46 }), ring(16, C.turq, C.white, C.blue, beat * 2, { life: 3.2, size: 0.46 }),
+    ring(10, C.rose, C.gold, C.violet, beat * 3, { life: 3, size: 0.46 }), ring(4, C.white, C.turq, C.amber, beat * 4, { life: 2.8, size: 0.4 }),
+  ], { size: 1.7, boom: 'heavy' });
+  // Then the kamuro crown, with a small one on each side.
+  s.shell(8.8, 0, 0.7, C.kin, (p) => { fx.burst(p, 'chrysanthemum', 33, 400, weep(C.champagne, { m: C.kin, life: 6.4, trail: 2.2, gravity: 3.6 })); fx.after(1.6, () => fx.crackle(p, 34, 130, scale(mix(C.gold, C.white, 0.4), 0.8))); }, { size: 1.6, boom: 'willow' });
+  pair(9.05, 0.72, 0.56, [{ r: 15, n: 80, a: C.champagne, look: 'weep', o: { m: C.kin, life: 5, trail: 2 } }], { size: 0.7, boom: 'willow', smoke: 0.2 });
   s.glow(9, { neon: 0.3 });
 }

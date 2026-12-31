@@ -1,5 +1,5 @@
 import type { FxHost } from '../engine/host';
-import { KIND, dragTravel, gravityDrop, type RGB, type Style, type Vec3 } from '../engine/particle';
+import { KIND, type RGB, type Style, type Vec3 } from '../engine/particle';
 import { pick } from '../engine/rng';
 import { flyDragon } from './creatures';
 import type { Effect } from './effects';
@@ -29,12 +29,12 @@ export interface Stroke { pts: readonly P2[]; col: RGB; size?: number; close?: b
 const stand = (fx: Fx, p: Vec3, half: number): number => { const m = Math.max(0, fx.halfW * 0.95 - half); return Math.max(-m, Math.min(m, p.x)); };
 /** Vertical centre that keeps something `half` tall between the roofs and the top of the sky. */
 const level = (fx: Fx, y: number, half: number): number => Math.max(9 + half, Math.min(fx.topY + 9 - half, y));
-const star = (a: RGB, b: RGB, o: Partial<Style> = {}): Style => ({ life: 2.7, lifeVar: 0.08, size: 0.34, a, b, trail: 0.85, drag: 2, gravity: 2.4, hold: 0.4, ...o });
-const weep = (a: RGB, o: Partial<Style> = {}): Style => ({ life: 5, lifeVar: 0.12, size: 0.3, a, b: C.ember, trail: 1.7, drag: 1.15, gravity: 4.2, hold: 0.35, twinkle: 0.85, ...o });
+export const star = (a: RGB, b: RGB, o: Partial<Style> = {}): Style => ({ life: 2.7, lifeVar: 0.08, size: 0.34, a, b, trail: 0.85, drag: 2, gravity: 2.4, hold: 0.4, ...o });
+export const weep = (a: RGB, o: Partial<Style> = {}): Style => ({ life: 5, lifeVar: 0.12, size: 0.3, a, b: C.ember, trail: 1.7, drag: 1.15, gravity: 4.2, hold: 0.35, twinkle: 0.85, ...o });
 const flash = (life: number, size: number, a: RGB): Style => ({ life, size, a, drag: 1 });
 
 /** Flies from `o` to o + (x, y) and stays there: the lance-work every picture is made of. */
-const lock = (fx: Fx, o: Vec3, x: number, y: number, col: RGB, size: number, life: number, wait = 0, drag = 5, s: Partial<Style> = {}): void =>
+export const lock = (fx: Fx, o: Vec3, x: number, y: number, col: RGB, size: number, life: number, wait = 0, drag = 5, s: Partial<Style> = {}): void =>
   fx.host.emit(o.x, o.y, o.z, x * drag, y * drag, 0, { life, lifeVar: 0.05, size, a: scale(col, 0.78), b: scale(col, 0.5), drag, hold: life * 0.72, gravity: 3, twinkle: 0.15, ...s }, wait);
 
 /** Catmull-Rom through the points, so pictures need few numbers. */
@@ -71,7 +71,7 @@ export const sketch = (fx: Fx, o: Vec3, h: number, strokes: readonly Stroke[], l
 const mirror = (s: readonly Stroke[]): Stroke[] => [...s, ...s.map((q) => ({ ...q, pts: q.pts.map(([x, y]) => [-x, y] as const) }))];
 
 /** Evenly spaced comets: a real fan, not a spray. lean > 0 tips right. */
-const fan = (fx: Fx, x: number, y: number, n: number, spread: number, lean: number, power: number, col: RGB, o: Partial<Style> = {}): void => {
+export const fan = (fx: Fx, x: number, y: number, n: number, spread: number, lean: number, power: number, col: RGB, o: Partial<Style> = {}): void => {
   for (let i = 0; i < n; i++) {
     const u = n > 1 ? i / (n - 1) - 0.5 : 0; const a = UP - lean - u * spread; const v = power * 1.22 * fx.k * (1 - Math.abs(u) * 0.12);
     fx.host.emit(x, y, -30, Math.cos(a) * v, Math.sin(a) * v, 0, { life: 1.9, lifeVar: 0.04, size: 0.42, a: col, b: C.ember, trail: 0.75, drag: 0.9, gravity: 11, twinkle: 0.45, ...o });
@@ -80,7 +80,7 @@ const fan = (fx: Fx, x: number, y: number, n: number, spread: number, lean: numb
 
 interface Ring { n: number; r: number; w?: number; edge: RGB; base: RGB; turn?: number }
 /** A flower with real petals: every ring is `n` rounded lobes, bright at the edge, deep at the root. */
-const flower = (fx: Fx, p: Vec3, r: number, rings: readonly Ring[], life = 3, drag = 2.4, heart: RGB = C.gold): void => {
+export const flower = (fx: Fx, p: Vec3, r: number, rings: readonly Ring[], life = 3, drag = 2.4, heart: RGB = C.gold): void => {
   const R = r * fx.k; const d = Math.max(0.62, fx.host.density);
   const put = (a: number, l: number, col: RGB, size: number, trail: number): void =>
     lock(fx, p, Math.cos(a) * l, Math.sin(a) * l, col, size, life, 0, drag, { trail, gravity: 1.6, hold: life * 0.55, lifeVar: 0.08 });
@@ -134,7 +134,7 @@ const aurora = (fx: Fx, secs: number, bright = 1, rich = 1): void => {
 };
 
 /** A capiz parol: five-pointed star in a ring of chasing lights, with two tassels, turning. */
-const parol = (fx: Fx, secs: number, at: (t: number) => Vec3, r: number, tint: number, turn = 0.3): void => fx.animate(secs, 30, (t, u) => {
+export const parol = (fx: Fx, secs: number, at: (t: number) => Vec3, r: number, tint: number, turn = 0.3): void => fx.animate(secs, 30, (t, u) => {
   const p = at(t); const g = Math.min(1, t * 2.6); const grow = r * g * (2 - g); const dim = Math.min(1, (1 - u) * 7);
   const a0 = UP + Math.sin(t * 1.3) * turn;
   const pt = (i: number, l: number): Vec3 => v3(p.x + Math.cos(a0 + (i * TAU) / 10) * l * grow, p.y + Math.sin(a0 + (i * TAU) / 10) * l * grow);
@@ -153,7 +153,7 @@ const parol = (fx: Fx, secs: number, at: (t: number) => Vec3, r: number, tint: n
 });
 
 /** The sun of the flag: a disc and eight sheaves of three rays, opening one after the other. */
-const sun = (fx: Fx, o: Vec3, r: number, life: number): void => {
+export const sun = (fx: Fx, o: Vec3, r: number, life: number): void => {
   const n = fx.count(170); const m = Math.round(15 * Math.max(0.7, fx.host.density));
   for (let i = 0; i < n; i++) { const a = i * 2.39996; const l = Math.sqrt((i + 0.5) / n) * r * 0.36; lock(fx, o, Math.cos(a) * l, Math.sin(a) * l, C.gold, 0.6, life); }
   for (let q = 0; q < 8; q++) for (const [da, len, w] of [[0, 1, 5], [-0.17, 0.8, 3], [0.17, 0.8, 3]] as const) {
@@ -204,10 +204,10 @@ const confetti = (fx: Fx, x: number, y: number, a: number, spread: number, power
   for (let i = fx.count(n); i > 0; i--) { const q = a + fx.r(-spread, spread); const v = power * fx.k * fx.r(0.35, 1.1); fx.host.emit(x, y, -29, Math.cos(q) * v, Math.sin(q) * v, 0, { life: 3.4, lifeVar: 0.25, size: fx.r(0.55, 0.95), a: hue(fx.rng(), 1.15), drag: 1.7, gravity: 5.5, hold: 0.3, turb: 2.6, twinkle: 0.7, kind: KIND.square }); }
 };
 /** Sparks falling off a line: the waterfall (Niagara) of a set piece. */
-const drip = (fx: Fx, x: number, y: number, col: RGB, fall: number): void => fx.host.emit(x, y, -31, fx.r(-0.5, 0.5), fx.r(-3, 0), 0, { life: Math.min(2.6, 0.6 + fall * 0.062), lifeVar: 0.15, size: 0.38, a: col, b: C.kin, trail: 0.42, drag: 0.5, gravity: 17, twinkle: 0.35 });
+export const drip = (fx: Fx, x: number, y: number, col: RGB, fall: number): void => fx.host.emit(x, y, -31, fx.r(-0.5, 0.5), fx.r(-3, 0), 0, { life: Math.min(2.6, 0.6 + fall * 0.062), lifeVar: 0.15, size: 0.38, a: col, b: C.kin, trail: 0.42, drag: 0.5, gravity: 17, twinkle: 0.35 });
 
 /** The same sky with fewer sparks, for when two big puppets share it. */
-const thin = (fx: Fx, d: number): Fx => {
+export const thin = (fx: Fx, d: number): Fx => {
   const h = fx.host;
   const host: FxHost = { get halfW() { return h.halfW; }, get topY() { return h.topY; }, density: h.density * d, emit: (...a) => h.emit(...a), flash: (...a) => h.flash(...a), smoke: (...a) => h.smoke(...a), shake: (a) => h.shake(a), glitch: (a, s) => h.glitch(a, s) };
   return new Fx(host, fx.clock, fx.audio, fx.rng, fx.onSay);
@@ -435,34 +435,87 @@ const cebu: Effect = (fx, p) => {
 
 // ---------------------------------------------------------------- fusions
 
-/** Japan x Cebu: perfect chrysanthemums whose every star turns into a parol, and all of them into one. */
+/**
+ * Japan x Cebu. Omagari's perfect circles learn to be parols: five concentric rings open in silence, ring by ring,
+ * and then every spark walks from its place on a circle to its place on a star. One shell, two countries, no seam.
+ */
 const hanabisugbo: Effect = (fx, p) => {
-  const k = fx.k; const W = fx.halfW; const side = Math.min(W * 0.55, 34 * k); const cy = level(fx, p.y, 24 * k);
-  fx.audio.signature('hanabisugbo', 0);
-  const drag = 2.2; const turnAt = 0.95;
-  const shell = (o: Vec3, r: number, n: number, a: RGB, tint: number, size: number): void => {
-    fx.boom(o, 'peony', r / 18, a, 0.4);
-    // Half the stars only leave a trace; the other half carry a parol.
-    fx.burst(o, 'chrysanthemum', r, n * 7, star(a, C.kin, { life: 1.5, drag, trail: 0.7, gravity: 1.4 }));
-    for (let i = 0; i < n; i++) {
-      const l = r * k * Math.sqrt((i + 0.6) / n) * 1.04; const an = i * 2.39996; const vx = Math.cos(an) * l * drag; const vy = Math.sin(an) * l * drag;
-      fx.host.emit(o.x, o.y, -29, vx, vy, 0, { life: turnAt * 1.25, lifeVar: 0, size: 0.6, a, b: WARM, trail: 0.6, drag, gravity: 1.4 });
-      const e = dragTravel(drag, turnAt); const q = v3(o.x + vx * e, o.y + vy * e - gravityDrop(1.4, 0, turnAt), -29); const c = hue(tint + i * 0.137, 1.35);
-      fx.after(turnAt + (i / n) * 0.25, () => {
-        fx.burst(q, 'star', size, 22, { life: 2, lifeVar: 0.04, size: 0.44, a: c, b: mix(c, C.gold, 0.6), drag: 5, gravity: 2.2, hold: 1 });
-        for (const s of [-1, 1]) fx.host.emit(q.x + s * size * 0.55 * k, q.y - size * 0.8 * k, q.z, 0, -2.4, 0, { life: 1.9, size: 0.32, a: C.gold, b: C.pink, trail: 0.7, drag: 0.8, gravity: 1.4 });
-      });
+  const k = fx.k; const W = fx.halfW; const R = Math.min(23 * k, W * 0.8); const c = v3(stand(fx, p, R), level(fx, p.y, R)); const d = Math.max(0.6, fx.host.density);
+  fx.audio.signature('hanabisugbo', fx.pan(c));
+  /** Where spark u (0..1 round the shape) sits on a circle, and on a parol's star. */
+  const ring = (u: number, l: number): P2 => [Math.cos(UP + u * TAU) * l, Math.sin(UP + u * TAU) * l];
+  const starAt = (u: number, l: number): P2 => { const q = u * 10; const e = Math.floor(q); const f = q - e; const v = (j: number): P2 => { const a = UP + (j * Math.PI) / 5; const m = j % 2 ? 0.44 : 1.12; return [Math.cos(a) * l * m, Math.sin(a) * l * m]; }; const [x0, y0] = v(e); const [x1, y1] = v(e + 1); return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]; };
+  const rows = [[0.2, C.white, C.gold], [0.4, C.rose, C.red], [0.6, C.gold, C.amber], [0.8, C.turq, C.green], [1, C.violet, C.blue]] as const;
+  // I. The hanabi: precise, each ring a breath after the last.
+  const born = (i: number): number => i * 0.2; const turnAt = 2.5; const hold = 3.6; const drag = 3;
+  fx.boom(c, 'ring', 1.1, C.white, 0.3);
+  rows.forEach(([l, a, b], i) => fx.after(born(i), () => {
+    const n = Math.round((22 + i * 22) * d); if (i) fx.audio.boom('chime', 0.35 + i * 0.1, fx.pan(c));
+    for (let j = 0; j < n; j++) {
+      const u = j / n; const [x, y] = ring(u, R * l); const life = turnAt - born(i) + 0.05;
+      fx.host.emit(c.x, c.y, -30, x * drag, y * drag, 0, { life: life * 2.1, lifeVar: 0, size: 0.52, a: C.kin, m: a, b: a, trail: 0.5, drag, gravity: 0 });
+      // The old spark is hidden under the new one at the moment of the turn.
+      const [sx, sy] = starAt(u, R * l);
+      fx.host.emit(c.x + x, c.y + y, -29.9, (sx - x) * 2.2, (sy - y) * 2.2, 0, { life: hold, lifeVar: 0.05, size: 0.66, a: mix(a, C.white, 0.4), m: i % 2 ? b : C.gold, b, trail: 0.35, drag: 2.2, gravity: 2.4, hold: hold * 0.62, twinkle: 0.12 }, life - 0.02);
     }
-    fx.after(turnAt, () => fx.audio.boom('chime', 0.8, fx.pan(o)));
-  };
-  shell(v3(-side, cy - 4 * k), 15, 11, C.red, 0, 3.1);
-  fx.after(0.55, () => shell(v3(side, cy - 4 * k), 15, 11, C.ice, 0.4, 3.1));
-  fx.after(1.9, () => { shell(v3(0, cy), 25, 24, C.gold, 0.1, 3.7); fx.say('Tamaya~! Ay, parol!'); });
-  // The last chrysanthemum closes into one great lantern.
-  fx.after(4.6, () => {
-    const c = v3(0, cy); const r = Math.min(21 * k, W * 0.72); fx.boom(c, 'heavy', 1.7, C.gold, 0.6);
-    fx.burst(c, 'chrysanthemum', 32, 260, star(C.gold, C.red, { life: 2.4, trail: 0.9 }));
-    parol(fx, 3.3, () => c, r, 0.05, 0.22);
+  }));
+  fx.after(1.1, () => fx.say('Tamaya~!'));
+  // II. The turn: a wave of small bells, then the lantern has its rim, spokes and tails.
+  fx.after(turnAt, () => {
+    fx.audio.boom('chime', 1, fx.pan(c)); fx.host.flash(c, C.gold, 0.9, 1.6); fx.say('Ay, parol!');
+    for (let j = 0; j < 40; j++) { const [x, y] = ring(j / 40, R * 1.22); fx.host.emit(c.x + x, c.y + y, -30, 0, 0, 0, { life: 3.2, lifeVar: 0.05, size: 0.95, a: hue(j / 40, 1.2), b: hue(j / 40 + 0.3, 1.2), drag: 1, gravity: 2, hold: 2, twinkle: 0.2 }, 0.45 + (j % 20) * 0.03); }
+    fx.after(0.7, () => { for (const i of [4, 6]) { const a = UP + (i * Math.PI) / 5; const x = c.x + Math.cos(a) * R * 1.12; const y = c.y + Math.sin(a) * R * 1.12; for (let j = 0; j < 26; j++) fx.host.emit(x + fx.r(-0.8, 0.8) * k, y, -30, fx.r(-1.4, 1.4), fx.r(-11, -2) * k, 0, { life: 2.7, lifeVar: 0.2, size: 0.42, a: j % 3 ? C.gold : C.pink, b: C.kin, trail: 0.8, drag: 0.9, gravity: 1.5, twinkle: 0.6 }); } });
+  });
+  // III. Fiesta: the lantern bursts into eight sun rays of kamuro gold with three stars standing on them.
+  fx.after(5.4, () => {
+    fx.boom(c, 'heavy', 1.6, C.gold, 0.6); fx.host.flash(c, C.gold, 1, 2);
+    const m = Math.round(34 * d); for (let q = 0; q < 8; q++) for (let j = 0; j < m; j++) { const a = UP + (q * TAU) / 8 + fx.r(-0.1, 0.1); const v = R * 2.05 * (0.35 + (0.72 * j) / m); fx.host.emit(c.x, c.y, -30, Math.cos(a) * v, Math.sin(a) * v, fx.r(-5, 5), weep(j % 4 ? C.kin : C.champagne, { life: 3.4, trail: 1.7, gravity: 3.4 })); }
+    [-0.5, UP, Math.PI + 0.5].forEach((a, i) => fx.after(0.25 + i * 0.2, () => { const q = v3(c.x + Math.cos(a) * Math.min(R * 1.25, W * 0.9), c.y + Math.sin(a) * R * (i === 1 ? 1.02 : 0.9)); fx.burst(q, 'star', 5.5, 70, { life: 2.6, size: 0.5, a: C.white, m: C.gold, b: C.amber, drag: 5, hold: 1.7, gravity: 3 }); fx.audio.boom('chime', 0.8, fx.pan(q)); }));
+  });
+};
+
+/**
+ * Dubai x London. Midnight has a weight: a needle of gold climbs, a wheel of twelve lights turns round its tip, and on
+ * the last stroke the whole thing falls inwards. A black centre, a tilted ring of hot light, then two crowns thrown out.
+ */
+const singularity: Effect = (fx, p) => {
+  const k = fx.k; const W = fx.halfW; const R = Math.min(20 * k, W * 0.72); const c = v3(stand(fx, p, R), level(fx, p.y, R * 0.95)); const base = 5; const T = 2.9; const fall = 0.85; const ringFor = 2.5;
+  fx.audio.signature('singularity', fx.pan(c));
+  // I. The tower: tiers that narrow, drawn upwards.
+  const tiers = 11; const half = (u: number): number => 4.6 * k * (1 - u) ** 1.25 + 0.25;
+  for (let i = 0; i < tiers; i++) fx.after(0.09 * i, () => { const u0 = i / tiers; const u1 = (i + 1) / tiers; const y0 = base + (c.y - base) * u0; const y1 = base + (c.y - base) * u1; const life = T + 0.5 - 0.09 * i;
+    for (const s of [-1, 1]) fx.line(v3(c.x + s * half(u0), y0), v3(c.x + s * half(u1), y1), { life, size: 0.46, a: C.gold, b: C.champagne });
+    fx.line(v3(c.x - half(u0), y0), v3(c.x + half(u0), y0), { life, size: 0.26, a: scale(C.gold, 0.6) }); fx.host.emit(c.x, y1, -29, 0, 0, 0, { life: 0.3, size: 1.5, a: WARM, kind: KIND.spark, drag: 1 }); });
+  // II. The wheel: twelve hours light one by one while it turns, faster and faster.
+  const turn = (t: number): number => -0.35 * t * t;
+  fx.after(0.7, () => fx.animate(T - 0.7, 30, (t) => {
+    const on = Math.min(12, Math.floor((t / (T - 0.95)) * 13)); const g = Math.min(1, t * 2.2); const a0 = turn(t); const r = R * (0.6 + 0.4 * g);
+    const seg = 48; for (let i = 0; i < seg * g; i++) { const a = UP + a0 - (i / seg) * TAU; const b = UP + a0 - ((i + 1) / seg) * TAU; fx.line(v3(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r), v3(c.x + Math.cos(b) * r, c.y + Math.sin(b) * r), { life: LIVE, size: 0.34, a: scale(i % 4 ? C.violet : C.ice, 0.8) }); }
+    for (let i = 0; i < 12; i++) { const a = UP + a0 - (i / 12) * TAU; const lit = i < on; fx.host.emit(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, -29.5, 0, 0, 0, flash(LIVE, lit ? 1.7 : 0.8, lit ? C.gold : scale(C.violet, 0.6))); if (i % 3 === 0) fx.line(v3(c.x, c.y), v3(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r), { life: LIVE, size: 0.13, a: scale(C.violet, 0.55) }); }
+  }));
+  for (let i = 0; i < 4; i++) fx.after(1 + i * 0.5, () => fx.audio.boom('chime', 0.6 + i * 0.12, fx.pan(c)));
+  // III. The fall: light from all round is drawn in along spirals and does not come out again.
+  const n = fx.count(330);
+  fx.after(T, () => {
+    fx.audio.boom('soft', 1, fx.pan(c)); fx.host.flash(c, C.violet, 0.5, 3);
+    for (let i = 0; i < n; i++) { const a = i * 2.39996; const l = R * (0.75 + 0.75 * fx.rng()); const x = Math.cos(a) * l; const y = Math.sin(a) * l; const e = 0.5; fx.host.emit(c.x + x, c.y + y, -30, (-x * 0.86 - y * 0.75) / e, (-y * 0.86 + x * 0.75) / e, 0, { life: fall, lifeVar: 0.12, size: 0.36, a: i % 3 ? C.gold : C.violet, b: WARM, trail: 0.3, drag: 1.6 }); }
+  });
+  // The ring round the dark: brighter where it turns towards us, bent over the top of the hole as light would be.
+  const hole = R * 0.4;
+  fx.after(T + fall * 0.75, () => { fx.say('12:00. Pati oras, hinigop.'); fx.animate(ringFor, 30, (t, u) => {
+    const g = Math.min(1, t * 3) * (1 + 0.25 * u ** 3); const dim = Math.min(1, t * 4); const seg = fx.host.density < 0.6 ? 26 : 38;
+    const on = (r: number, a: number): Vec3 => { const x = Math.cos(a) * r; const y = Math.sin(a) * r * 0.2; return v3(c.x + x * 0.985 - y * 0.17, c.y + y + x * 0.17); };
+    // Six orbits, packed into one band, the inner ones faster, each with bright knots running round it.
+    for (let o = 0; o < 6; o++) { const f = o / 5; const r = hole * (1.32 + 1.55 * f) * g; const run = t * (5 - 3 * f) + o * 2.1; const col = mix(mix(WARM, C.gold, Math.min(1, f * 2)), C.red, Math.max(0, f - 0.4));
+      for (let i = 0; i < seg; i++) { const a = (i / seg) * TAU; const m = a + TAU / seg / 2; if (Math.sin(m) > 0 && Math.abs(Math.cos(m) * r) < hole * 1.02 * g) continue; const knot = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(m * 3 - run * 3)) ** 2; const near = 0.45 + 0.55 * (0.5 - 0.5 * Math.cos(m)); fx.line(on(r, a), on(r, a + TAU / seg), { life: LIVE, size: 1.05 - 0.4 * f, a: scale(col, knot * near * dim * 0.8) }); } }
+    const q = 54; for (let i = 0; i < q; i++) { const a = (i / q) * TAU; const b = ((i + 1) / q) * TAU; const over = 0.45 + 0.55 * Math.max(0, Math.sin(a)); for (const [l, w, h] of [[1.04, 0.6, 1], [1.17 + 0.1 * Math.max(0, Math.sin(a)), 0.9, 0.45], [1.3 + 0.2 * Math.max(0, Math.sin(a)), 0.7, 0.22]] as const) fx.line(v3(c.x + Math.cos(a) * hole * l * g, c.y + Math.sin(a) * hole * l * g), v3(c.x + Math.cos(b) * hole * l * g, c.y + Math.sin(b) * hole * l * g), { life: LIVE, size: w, a: scale(h === 1 ? WARM : C.amber, over * h * dim) }); }
+    // Jets of violet from the poles.
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) fx.host.emit(c.x - s * 0.17 * hole, c.y + s * hole * g, -30, fx.r(-1.5, 1.5) - s * 3, s * fx.r(20, 40) * k, 0, { life: 0.8, lifeVar: 0.3, size: 0.4, a: C.ice, b: C.violet, trail: 0.2, drag: 1.4 });
+  }); });
+  // IV. Let go: a gold crown and a violet one, one inside the other.
+  fx.after(T + fall * 0.75 + ringFor, () => {
+    fx.boom(c, 'heavy', 1.7, C.gold, 0.6); fx.shockwave(c, 42, C.violet, 0.3); fx.say('Tapos na ang 2026.');
+    for (let q = 0; q < 2; q++) for (let i = 0; i < 26; i++) { const a = ((i + q * 0.5) / 26) * TAU; const tall = i % 2 ? 1 : 0.72; for (let j = 0; j < 4; j++) fx.host.emit(c.x + Math.cos(a) * hole * 0.7, c.y + Math.sin(a) * hole * 0.7, -30, Math.cos(a) * R * (q ? 2 : 3.1) * tall * (1 - j * 0.1), Math.sin(a) * R * (q ? 2 : 3.1) * tall * (1 - j * 0.1), 0, star(j ? (q ? C.violet : C.kin) : WARM, q ? C.blue : C.ember, { m: q ? C.ice : C.gold, life: 3.3, trail: 1.3, size: j ? 0.36 : 0.8, drag: 2, gravity: 3.2, twinkle: 0.4 })); }
   });
 };
 
@@ -501,20 +554,36 @@ const skyline: Effect = (fx, p) => {
   fx.after(4.1, () => { for (const s of [-1, 1]) { const q = v3(s * X, top + 3 * k); fx.boom(q, s < 0 ? 'heavy' : 'peony', s < 0 ? 1.4 : 0.8, C.gold, 0.5); fan(fx, q.x, top, 9, 2.3, 0, 25, C.gold, { life: 2.3, trail: 1, gravity: 9 }); fan(fx, q.x, top, 5, 1.4, 0, 17, C.turq, { life: 1.9, gravity: 8 }); } });
 };
 
-/** Sydney x Hong Kong: two dragons leap the harbour in opposite directions; where they pass, the arch pours. */
+/**
+ * Sydney x Hong Kong. One dragon from each harbour: a gold one and a jade one. They meet over the arch, wind round each
+ * other in a double helix as they climb, and dive back through the curtain of light their crossing opened.
+ */
 const harbour: Effect = (fx, p) => {
-  const k = Math.max(0.6, fx.k); const W = fx.halfW; const T = 4.7; const foot = 13; const crest = Math.min(fx.topY - 3 * k, Math.max(p.y + 5, 34)); const span = W * 1.02;
+  const k = Math.max(0.6, fx.k); const W = fx.halfW; const crest = Math.min(fx.topY - 14 * k, Math.max(p.y - 4 * k, 30 * k)); const foot = 12 * k; const span = W * 1.02;
   fx.audio.signature('harbour', 0);
-  const arch = (x: number): number => foot + (crest - foot) * (1 - Math.min(1.8, (x / span) ** 2));
-  const path = (s: number) => (t: number): Vec3 => { const x = s * W * (-1.2 + (t / T) * 2.75); return v3(x, arch(x) + s * 2.6 * k + Math.sin(t * 3.4 + s) * 1.1 * k, -30 + s * 4); };
-  const two = thin(fx, 0.42); const size = 12.5 * k; const length = 1.45;
-  flyDragon(two, T, path(1), { size, length, scales: [C.gold, C.red], spine: C.amber, belly: C.gold });
-  flyDragon(two, T, path(-1), { size, length, scales: [C.silver, C.blue], spine: C.ice, belly: C.silver });
-  // The waterfall opens behind each dragon and is full once they have crossed.
-  const per = Math.max(3, Math.round(9 * fx.host.density * Math.min(1, W / 55)));
-  fx.animate(5.6, 36, (t) => { for (let i = 0; i < per; i++) { const s = i % 2 ? 1 : -1; const reach = Math.min(1.9, Math.max(0, (t - 0.9) / 1.7)); const x = s * W * 0.94 * (-1 + fx.rng() * reach); if (Math.abs(x) < W * 0.95) drip(fx, x, arch(x) - 5 * k, s > 0 ? C.gold : C.silver, arch(x)); } });
-  fx.after(T * 0.436, () => { const c = v3(0, crest + 2); fx.boom(c, 'peony', 1.3, C.gold, 0.4); fx.say('Tabi po, tabi po!'); fan(fx, 0, crest + 3 * k, 5, 0.9, -0.55, 22, C.gold); fan(fx, 0, crest + 3 * k, 5, 0.9, 0.55, 22, C.ice, { b: C.blue }); });
-  fx.after(T, () => { for (const s of [-1, 1]) { const q = v3(s * W * 0.6, crest - 4 * k); fx.boom(q, s < 0 ? 'heavy' : 'peony', 1.2, s < 0 ? C.ice : C.red, 0.5); fx.burst(q, 'chrysanthemum', 17, 170, star(s < 0 ? C.ice : C.red, s < 0 ? C.blue : C.gold, { trail: 0.7 })); fx.burst(q, 'chrysanthemum', 8, 50, star(s < 0 ? C.silver : C.gold, WARM, { trail: 0.2, size: 0.5 })); } });
+  const arch = (x: number): number => foot + (crest - foot) * (1 - Math.min(1, (x / span) ** 2));
+  const A = 1.9; const B = 2.5; const D = 1.9; const T = A + B + D; const top = Math.min(fx.topY + 2, crest + 17 * k); const wide = Math.min(12 * k, W * 0.34);
+  const ease = (u: number): number => u * u * (3 - 2 * u);
+  /** Three movements joined without a corner: in along the arch, up in a helix, out over the water. */
+  const path = (s: number) => (t: number): Vec3 => {
+    if (t < A) { const u = t / A; const x = s * (span * 1.1 + (wide - span * 1.1) * u); return v3(x, arch(x) + 4 * k * Math.sin(u * Math.PI), -30 + s * 2); }
+    if (t < A + B) { const u = (t - A) / B; const a = u * TAU * 1.5; const r = wide * (1 - 0.35 * u); return v3(s * Math.cos(a) * r, crest + (top - crest) * ease(u), -30 + s * Math.sin(a) * 7); }
+    const u = (t - A - B) / D; const x0 = -s * wide * 0.65; return v3(x0 - s * (span * 1.25 - wide * 0.65) * u ** 1.25, top - (top - foot * 0.75) * Math.min(1.1, u * 1.35) ** 1.5 + 5 * k * Math.sin(Math.min(1, u) * Math.PI), -28 + s * 3);
+  };
+  const two = thin(fx, 0.5); const size = 13 * k; const length = 1.25;
+  flyDragon(two, T, path(-1), { size, length, scales: [C.gold, C.red], spine: C.amber, belly: C.gold });
+  flyDragon(two, T, path(1), { size, length, scales: [C.turq, C.blue], spine: C.ice, belly: C.silver });
+  // The arch lights under them as they come in; where both have passed, it pours.
+  for (let i = 0; i < 16; i++) for (const s of [-1, 1]) { const x0 = s * span * (1 - i / 16); const x1 = s * span * (1 - (i + 1) / 16); fx.after((A * i) / 16, () => fx.line(v3(x0, arch(x0), -31), v3(x1, arch(x1), -31), { life: T + 0.8 - (A * i) / 16, size: 0.42, a: s < 0 ? C.gold : C.turq, b: scale(C.gold, 0.6) })); }
+  const per = Math.max(3, Math.round(11 * fx.host.density * Math.min(1, W / 55)));
+  fx.after(A, () => {
+    fx.boom(v3(0, crest), 'peony', 1.2, C.gold, 0.3); fx.say('Tabi po, tabi po!');
+    fx.animate(B + D, 36, (t) => { const reach = Math.min(1, t / 1.4); for (let i = 0; i < per; i++) { const x = (fx.rng() * 2 - 1) * W * 0.95 * reach; drip(fx, x, arch(x), Math.abs(x) < 3 ? WARM : x < 0 ? C.gold : i % 3 ? C.turq : C.silver, arch(x)); } });
+  });
+  // The knot opens: both colours thrown out as one two-tone flower.
+  fx.after(A + B, () => { const c = v3(0, top); fx.boom(c, 'heavy', 1.6, C.gold, 0.4); fx.burst(c, (i, n, r) => { const a = (i / n) * TAU; const l = 0.8 + 0.2 * Math.cos(a * 8) + r() * 0.05; return [Math.cos(a) * l, Math.sin(a) * l, (r() - 0.5) * 0.4]; }, 25, 260, (i, n) => (Math.cos((i / n) * TAU) < 0 ? star(C.gold, C.red, { m: C.amber, trail: 1 }) : star(C.turq, C.blue, { m: C.ice, trail: 1 }))); });
+  // Each lands in the other's harbour.
+  fx.after(T - 0.25, () => { for (const s of [-1, 1]) { fx.boom(v3(s * W * 0.7, 9 * k), 'willow', 0.9, s < 0 ? C.turq : C.gold, 0.3); fan(fx, s * W * 0.74, 2, 11, 2, 0, 27, s < 0 ? C.turq : C.gold, { m: WARM, life: 2.2, trail: 1 }); } });
 };
 
 const heartAt = (t: number): P2 => [(16 * Math.sin(t) ** 3) / 17, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 + 0.1];
@@ -661,4 +730,4 @@ const dragonkidlat: Effect = (fx, p) => {
   });
 };
 
-export const FESTIVAL_EFFECTS: Record<string, Effect> = { singapore, seoul, rio, montreal, liuyang, rhine, taipei, cebu, hanabisugbo, skyline, harbour, eternal, fiesta, aurorahanabi, alliance, dragonkidlat };
+export const FESTIVAL_EFFECTS: Record<string, Effect> = { singapore, seoul, rio, montreal, liuyang, rhine, taipei, cebu, hanabisugbo, singularity, skyline, harbour, eternal, fiesta, aurorahanabi, alliance, dragonkidlat };

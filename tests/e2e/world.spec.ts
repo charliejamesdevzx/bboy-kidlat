@@ -138,7 +138,7 @@ for (const [name, width, height] of [['small phone', 320, 568], ['phone', 390, 8
   await page.setViewportSize({ width, height });
   await start(page);
   const fits = async (what: string): Promise<void> => {
-    const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.bar button, .panel button, .trip button, .studio button')].filter((b) => { const r = b.getBoundingClientRect(); if (!r.width || b.closest('.chips, .tray, .grid')) return false; return r.left < -1 || r.right > innerWidth + 1 || r.height < 43; }).map((b) => `${b.id || b.textContent} ${JSON.stringify(b.getBoundingClientRect())}`));
+    const bad = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.bar button, .panel button, .trip button, .studio button, .living button')].filter((b) => { const r = b.getBoundingClientRect(); if (!r.width || b.closest('.chips, .tray, .grid')) return false; return r.left < -1 || r.right > innerWidth + 1 || r.height < 43; }).map((b) => `${b.id || b.textContent} ${JSON.stringify(b.getBoundingClientRect())}`));
     expect(bad, what).toEqual([]);
   };
   await fits('dock');
@@ -147,6 +147,7 @@ for (const [name, width, height] of [['small phone', 320, 568], ['phone', 390, 8
   await page.locator('#watch').click(); await expect(page.locator('.trip')).toBeVisible(); await fits('trip');
   await page.keyboard.press('Escape');
   await page.evaluate(() => { window.kidlat.studio(); }); await fits('photo mode');
+  await page.evaluate(() => { window.kidlat.endStudio(); window.kidlat.living(); }); await fits('Living Sky');
 });
 
 test('quiet celebration softens sound, light and motion', async ({ page }) => {

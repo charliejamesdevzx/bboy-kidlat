@@ -1,3 +1,5 @@
+import { MAX_BENDS } from './field';
+
 export const MAX_FLASHES = 5;
 
 /** Closed-form flight path. Keep in step with positionAt() in particle.ts. */
@@ -5,6 +7,20 @@ const PATH = /* glsl */ `
 attribute vec4 a0; attribute vec4 a1; attribute vec4 a2;
 attribute vec4 a3; attribute vec4 a4; attribute vec4 a5;
 uniform float uTime;
+uniform int uBends; uniform vec4 uBendA[${MAX_BENDS}]; uniform vec4 uBendB[${MAX_BENDS}];
+/** Keep in step with Field.warp() in field.ts. */
+vec3 warp(vec3 p, float t) {
+  for (int i = 0; i < ${MAX_BENDS}; i++) {
+    if (i >= uBends) break;
+    vec4 a = uBendA[i]; vec4 b = uBendB[i];
+    if (a.z <= 0.0) continue;
+    vec2 d = p.xy - a.xy;
+    float f = exp(-dot(d, d) / (a.z * a.z));
+    float an = b.w * f; float c = cos(an), s = sin(an);
+    p.xy = a.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c) * (1.0 + b.z * f) + b.xy * f * t / (t + 0.9);
+  }
+  return p;
+}
 vec3 pathAt(float t) {
   float k = a4.x;
   float e = k < 0.001 ? t : (1.0 - exp(-k * t)) / k;
@@ -18,9 +34,18 @@ vec3 pathAt(float t) {
   off.y += turb * cos(a5.y * 70.0 + t * 2.6);
   float g = max(0.0, t - a5.x);
   off.y -= 0.5 * a4.y * g * g / (1.0 + 0.35 * g);
-  return a0.xyz + off;
+  return warp(a0.xyz + off, t);
 }
 float hash(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+float kindOf() { return mod(a5.z, 4.0); }
+/** Two colours, or three when a middle one is packed in with the kind. */
+vec3 tint(float age, float back) {
+  float rest = floor(a5.z / 4.0);
+  if (mod(rest, 2.0) < 0.5) return mix(a2.xyz, a3.xyz, clamp(smoothstep(0.1, 0.75, age) + back, 0.0, 1.0));
+  float c = floor(rest / 2.0);
+  vec3 m = vec3(mod(c, 64.0), mod(floor(c / 64.0), 64.0), floor(c / 4096.0)) / 63.0; m *= m * 2.0;
+  return mix(mix(a2.xyz, m, smoothstep(0.16, 0.30, age)), a3.xyz, clamp(smoothstep(0.52, 0.72, age) + back, 0.0, 1.0));
+}
 `;
 
 const ENVELOPE = /* glsl */ `
@@ -52,8 +77,8 @@ void main() {
   float u = position.y;
   vec3 p, q;
   if (a4.x < 0.0) {
-    p = a0.xyz + a1.xyz * u;
-    q = p - a1.xyz * 0.1;
+    p = warp(a0.xyz + a1.xyz * u, 1.0);
+    q = warp(a0.xyz + a1.xyz * (u - 0.1), 1.0);
   } else {
     float tt = max(0.0, t - a3.w * uLong * u);
     p = pathAt(tt);
@@ -75,7 +100,7 @@ void main() {
   // Hundreds of trails share one origin; fade them there or they add up to a white hole.
   float spread = seg ? 1.0 : 0.04 + 0.96 * smoothstep(0.5, 7.0, distance(p, a0.xyz));
   vAlpha = along * spread * envelope(t, life) * min(1.0, want / minW + 0.25);
-  vColor = mix(a2.xyz, a3.xyz, clamp(smoothstep(0.1, 0.75, age) + u * 0.25, 0.0, 1.0));
+  vColor = tint(age, u * 0.25);
   vSide = position.x;
   // Embers sit still in the air while the star flies on, so glitter is fixed to the path, not to the head.
   vGlit = vec2(seg ? 0.0 : a4.w * uTwinkle * smoothstep(0.02, 0.3, u), (t - a3.w * uLong * u) * 26.0 + a5.y * 97.0);
@@ -104,16 +129,16 @@ void main() {
   float life = a1.w;
   if (t < 0.0 || t > life || a4.x < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec4 mv = modelViewMatrix * vec4(pathAt(t), 1.0);
-  float age = t / life;
-  float want = a2.w * (a5.z == 3.0 ? 1.0 + age : 1.15 - 0.5 * age);
+  float age = t / life; float kind = kindOf();
+  float want = a2.w * (kind == 3.0 ? 1.0 + age : 1.15 - 0.5 * age);
   float minW = -mv.z * uPixel * 1.1;
   float w = max(want, minW);
-  mv.xy += position.xy * w * (a5.z == 1.0 ? 0.62 : 1.5);
+  mv.xy += position.xy * w * (kind == 1.0 ? 0.62 : 1.5);
   gl_Position = projectionMatrix * mv;
   float cover = min(1.0, (want * want) / (minW * minW) + 0.2);
-  vColor = mix(a2.xyz, a3.xyz, smoothstep(0.1, 0.75, age)) * envelope(t, life) * cover;
+  vColor = tint(age, 0.0) * envelope(t, life) * cover;
   vUv = position.xy;
-  vKind = a5.z;
+  vKind = kind;
 }`;
 
 export const headFrag = /* glsl */ `
@@ -128,7 +153,7 @@ void main() {
     a = max(0.0, 1.0 - d) * (0.04 / (q.x * q.y * 14.0 + 0.04)) ;
     core = pow(max(0.0, 1.0 - d), 12.0);
   } else if (vKind == 3.0) { a = 0.35 * pow(max(0.0, 1.0 - d), 2.0); core = 0.0; }
-  else { float f = max(0.0, 1.0 - d); a = f * f * f; core = pow(f, 9.0); }
+  else { float f = max(0.0, 1.0 - d); float g = f * f; a = g * g * f * 0.96 + g * 0.05; core = pow(f, 11.0) * 1.15; }
   float l = max(vColor.r, max(vColor.g, vColor.b));
   gl_FragColor = vec4((vColor * a * 0.95 + vec3(l) * core * 0.55) * uGain, 1.0);
 }`;
@@ -164,16 +189,17 @@ void main() {
   float t = uTime - s0.w; float life = s1.y;
   if (t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float age = t / life;
-  vec3 p = s0.xyz + vec3(t * 0.9, t * 0.35, 0.0);
+  // Smoke slows as it spreads and leans with the evening wind.
+  vec3 p = s0.xyz + vec3(t * 0.7 + 5.0 * (1.0 - exp(-t * 0.18)), 2.6 * (1.0 - exp(-t * 0.3)), 0.0);
   vWorld = p;
-  float r = s1.x * (0.45 + 0.9 * sqrt(age));
+  float r = s1.x * (0.45 + 1.15 * sqrt(age));
   float an = s1.z * 6.28 + t * 0.06 * (s1.z - 0.5);
   vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy;
   vec4 mv = viewMatrix * vec4(p, 1.0);
   mv.xy += q * r;
   gl_Position = projectionMatrix * mv;
   vUv = position.xy; vSeed = s1.z;
-  vA = smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.5) * s1.w;
+  vA = smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.7) * s1.w;
 }`;
 
 export const smokeFrag = /* glsl */ `
@@ -219,3 +245,12 @@ void main() {
   c += (h(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.016;
   gl_FragColor = vec4(c, 1.0);
 }`;
+
+/**
+ * Long exposure: each frame keeps whichever is brighter, the new picture or the fading memory of the
+ * old ones. Taking the brighter of the two, never the sum, means it cannot run away to white.
+ */
+export const holdFrag = /* glsl */ `
+uniform sampler2D tDiffuse; uniform sampler2D tHold; uniform float uKeep;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(min(max(texture2D(tDiffuse, vUv).rgb, texture2D(tHold, vUv).rgb * uKeep), vec3(60.0)), 1.0); }`;

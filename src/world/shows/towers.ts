@@ -44,6 +44,15 @@ function wings(s: Show, l: Pt, r: Pt, up: number, o: FanOpts): void {
   s.fan(s.spot(l), { ...o, lean: -(Math.PI / 2 - up) }); s.fan(s.spot(r), { ...o, lean: Math.PI / 2 - up, quiet: true });
 }
 
+/** One floor of a tower lit: each ledge from its corner to the middle (the two sides may sit at different heights). */
+function band(s: Show, l: Pt, r: Pt, col: RGB, secs: number): void {
+  for (const c of [l, r]) {
+    const p = s.spot(c);
+    s.fx.line(p, s.spot([0, c[1]]), { life: secs, size: 0.55, a: col, b: scale(col, 0.55) });
+    s.fx.host.emit(p.x, p.y, p.z, 0, 0, 0, { life: secs, size: 1.1, a: col, b: scale(col, 0.4), kind: KIND.spark, twinkle: 0.3, drag: 1 });
+  }
+}
+
 /** A water-jet of sparks, for `bars`. `aim(u)` is its lean at that moment. */
 function jet(s: Show, bar: number, bars: number, at: Pt, power: number, col: RGB, aim: (u: number, t: number) => number, rate = 2): void {
   s.motion(bar, bars, (u, t) => {
@@ -67,6 +76,7 @@ export function dubai(s: Show): void {
   const { fx, k } = s; const A = ANCHORS.dubai; const tip = A.top!;
   const L = (i: number): Pt => A[`l${i}L`]!; const R = (i: number): Pt => A[`l${i}R`]!;
   const level = (i: number, up: number, o: FanOpts): void => wings(s, L(i), R(i), up, { n: 7, spread: 0.5, power: 38, life: 1.8, tail: 0.9, ...o });
+  const floor = (i: number, col: RGB, secs: number): void => band(s, L(i), R(i), col, secs);
   s.glow(0, { a: C.blue, b: C.blue, neon: 0.08, windows: 0.25, speed: 0.4 });
   s.cam(0, { y: 3, z: 58, ly: 27 }, 0.1); s.cam(0.3, { y: 6, z: 74, ly: 28 }, 3.2);
 
@@ -77,7 +87,7 @@ export function dubai(s: Show): void {
 
   // Floor by floor, on the beat.
   s.glow(2, { neon: 0.75, windows: 0.5, speed: 2.6 });
-  for (let i = 1; i <= 6; i++) s.at(2 + (i - 1) / 4, () => { level(i, 0.28, { col: i % 2 ? C.gold : C.ice, col2: i % 2 ? C.ember : C.blue }); s.world.glow({ pulse: 0.5 }); });
+  for (let i = 1; i <= 6; i++) s.at(2 + (i - 1) / 4, () => { level(i, 0.28, { col: i % 2 ? C.gold : C.ice, col2: i % 2 ? C.ember : C.blue }); floor(i, i % 2 ? C.gold : C.ice, (7 - i) * 0.25 * s.bar + 0.5); s.world.glow({ pulse: 0.5 }); });
   s.at(3.5, () => { for (const a of [A.sail!, A.bladeL!, A.twist!]) s.fan(s.spot(a), { n: 5, spread: 0.7, power: 26, col: C.ice, col2: C.blue }); });
 
   // The whole staircase answers itself: blue, gold, blue, gold.
@@ -105,7 +115,8 @@ export function dubai(s: Show): void {
   s.cam(7.9, { y: 6, z: 76, ly: 29 }, 1.4);
   s.glow(8, { a: C.blue, b: C.gold, neon: 0.9, windows: 0.5, speed: 3 });
   s.motion(8, 1.25, (u, t) => { for (const h of [0, Math.PI]) { const a = t * 6.4 + h; const r = 11 * (1 - u * 0.72); const p = s.spot([Math.cos(a) * r, 2 + 46 * u]); const front = Math.sin(a) > 0; if (!front && Math.abs(Math.cos(a) * r) < 5 * (1 - u)) continue; for (let i = 0; i < 3; i++) fx.host.emit(p.x + fx.r(-0.4, 0.4), p.y + fx.r(-0.4, 0.4), p.z + Math.sin(a) * r, 0, fx.r(-1, 0), 0, { life: 1.5, lifeVar: 0.2, size: front ? 0.5 : 0.3, a: h ? C.gold : C.ice, b: h ? C.ember : C.blue, gravity: 0.6, twinkle: 0.4, trail: 0.1 }); } }, 60);
-  // Twin columns of flowers grow beside it, floor by floor.
+  // Twin columns of flowers grow beside it, floor by floor, and the tower answers each pair from its own floor.
+  for (let j = 0; j < 4; j++) s.at(9.125 + j * 0.25, () => { level(j + 2, 0.5, { n: 5, spread: 0.3, power: 30, col: j % 2 ? C.ice : C.gold, col2: j % 2 ? C.blue : C.ember }); floor(j + 2, j % 2 ? C.ice : C.gold, 0.8); });
   for (let j = 0; j < 4; j++) for (const d of [-1, 1]) s.bloom(9 + j * 0.25, d * (0.62 - j * 0.09), 0.22 + j * 0.2, [{ r: 11, n: 84, a: j % 2 ? C.gold : C.blue, b: j % 2 ? C.amber : C.ice }, { r: 4.5, n: 20, a: j % 2 ? C.ice : C.gold, look: 'dot' }], { size: 0.7 });
 
   // The city joins from the outside in.
@@ -115,13 +126,18 @@ export function dubai(s: Show): void {
   // Last climb: twelve steps, faster than the lifts.
   s.glow(11, { a: C.gold, b: C.ice, neon: 1.2, speed: 6 });
   s.pulse(11, 12, 0.4, 4);
-  for (let j = 0; j < 12; j++) s.at(11 + 0.8 * (1 - (1 - j / 12) ** 1.5), () => level(1 + (j % 6), 0.15 + (j > 5 ? 0.5 : 0), { n: 4, spread: 0.32, power: 36, col: j > 5 ? C.gold : C.ice, col2: j > 5 ? C.ember : C.blue, quiet: j % 2 > 0 }));
+  for (let j = 0; j < 12; j++) s.at(11 + 0.68 * (1 - (1 - j / 12) ** 1.5), () => level(1 + (j % 6), 0.15 + (j > 5 ? 0.5 : 0), { n: 4, spread: 0.32, power: 36, life: 0.8, tail: 0.5, col: j > 5 ? C.gold : C.ice, col2: j > 5 ? C.ember : C.blue, quiet: j % 2 > 0 }));
+  // The tower charges: floors stay lit one above the other, all go out, one breath of dark.
+  for (let i = 1; i <= 6; i++) { const b = 11.05 + (i - 1) * 0.11; s.at(b, () => floor(i, i > 3 ? C.champagne : C.gold, (11.82 - b) * s.bar)); }
+  s.glow(11.82, { neon: 0.05, windows: 0.1, speed: 0.3 });
   s.cam(11.2, { y: 8, z: 92, ly: 34 }, 0.9);
 
   // Crowned with a star. The staircase opens like wings and the whole shoreline bows.
   s.at(12, () => {
-    const h = Math.min(21 * k, s.W * 0.7); const t = s.spot(tip); const c = v3(0, t.y + h * 0.5);
+    const h = Math.min(21 * k, s.W * 0.7); const t = s.spot(tip); // A tall screen has room to lift the star clear of the wings.
+    const c = v3(0, t.y + h * (s.W > 45 ? 0.5 : 1.05));
     fx.boom(t, 'heavy', 1.8, C.gold, 0.5); draw(s, c, h, KHATAM, 0.034, 5.4, t);
+    for (let i = 1; i <= 6; i++) floor(i, C.champagne, 2.6);
     for (let i = 1; i <= 6; i++) level(i, 0.32, { n: 6, spread: 0.42, power: 60 - i * 3, life: 3, tail: 1.3, col: i % 2 ? C.gold : C.ice, col2: i % 2 ? C.kin : C.blue, quiet: true });
     for (let i = 1; i <= 7; i++) s.fan(s.spot(A[`fountain${i}`]!), { n: 5, spread: 0.6, power: 26, col: C.gold, life: 2.2, tail: 1.1, quiet: true });
   });
@@ -172,7 +188,7 @@ export function singapore(s: Show): void {
   s.pulse(2, 7, 0.3);
   for (const [b, d, a, z, m] of [[2, 1, C.turq, C.blue, 4], [3, -1, C.gold, C.amber, 3]] as const) for (let i = 0; i < 12; i++) s.at(b + i / 12, () => {
     const x = s.x(d * (-0.94 + (1.88 * i) / 11)); post(v3(x, 0.5), 32, a, z, i % 3 > 0);
-    fx.after(0.95, () => figure(v3(x, 27 * k), m, 3.4, a, C.white, m === 4 ? 0 : Math.PI / 2));
+    fx.after(0.95, () => figure(v3(x, 34 * k), m, 3.4, a, C.white, m === 4 ? 0 : Math.PI / 2));
   });
   // The roofs sweep like drafting compasses.
   s.glow(4, { a: C.gold, b: C.turq, neon: 0.85, speed: 2.5 });
@@ -213,11 +229,13 @@ export function singapore(s: Show): void {
   const mid = v3(0, s.y(0.76));
   ([[3, 8, C.gold], [4, 13, C.turq], [6, 19, C.gold], [0, 25, C.turq]] as const).forEach(([m, r, c], j) => s.at(13 + j * 0.25, () => { figure(mid, m, Math.min(r, (s.W * 0.9) / k * (r / 25)), c); fx.boom(mid, 'digital', 0.6 + j * 0.1, c, 0.1); }));
 
+  // The lights go down for the last drawing.
+  s.glow(13.72, { neon: 0.08, windows: 0.1, speed: 0.3 });
   // One perfect drawing: compass, petals, and every launcher in line.
   s.glow(14, { a: C.gold, b: C.turq, neon: 1.3, speed: 1.2 });
   s.at(14, () => {
     const R = Math.min(25, (s.W * 0.92) / k); fx.boom(mid, 'heavy', 1.8, C.gold, 0.5);
-    [0.3, 0.55, 0.8].forEach((q, i) => fx.after(i * 0.07, () => { for (const t of [0, Math.PI / 6]) fx.burst(mid, polygon(6, t), R * q, 60 + i * 50, star(scale(t ? C.turq : C.gold, 0.7), t ? C.turq : C.gold, { drag: 3.4, life: 3.4, trail: 0.12, gravity: 0.8, hold: 1.8 })); }));
+    [0.3, 0.55, 0.8].forEach((q, i) => fx.after(i * 0.07, () => { for (const t of [0, Math.PI / 6]) fx.burst(mid, polygon(6, t), R * q, 60 + i * 50, star(scale(t ? C.turq : C.gold, 0.7), t ? C.turq : C.gold, { m: t ? scale(C.gold, 0.8) : scale(C.turq, 0.8), drag: 3.4, life: 3.4, trail: 0.12, gravity: 0.8, hold: 1.8 })); }));
     for (let i = 0; i < 24; i++) { const a = (i * Math.PI) / 12; for (let q = 0.5; q <= 1.01; q += 0.25) { const v = R * k * 1.12 * q * 2.2; fx.host.emit(mid.x, mid.y, mid.z, Math.cos(a) * v, Math.sin(a) * v, 0, star(i % 2 ? C.gold : C.turq, i % 2 ? C.kin : C.blue, { drag: 2.2, life: 4, trail: 0.7, size: 0.38, hold: 1.4 })); } }
     for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; const p = v3(mid.x + Math.cos(a) * R * k, mid.y + Math.sin(a) * R * k); fx.after(0.62, () => figure(p, 6, 4.4, i % 2 ? C.turq : C.gold)); }
     roofs.forEach((r) => post(s.spot(r), 24, C.gold, C.amber, true));
@@ -247,6 +265,15 @@ export function newyork(s: Show): void {
   s.glow(0, { a: C.blue, b: C.white, neon: 0.35, windows: 0.7, speed: 1.2 });
   s.cam(0, { x: -3, y: 5, z: 68, lx: -2, ly: 22 }, 0.1); s.cam(0.4, { y: 7, z: 72, ly: 25 }, 3.4);
 
+  // The ticker: rooftops read left to right in eighths, leaning on a 3 + 3 + 2 beat.
+  const roofs = [A.roofL!, A.crown!, A.setbackL!, A.spire!, A.setbackR!, A.roofR!, A.bridgeL!, A.span!, A.bridgeR!];
+  const ticker = (from: number, bars: number, col: RGB, col2: RGB): void => {
+    for (let j = 0; j < bars * 8; j++) { const hit = j % 8 === 0 || j % 8 === 3 || j % 8 === 6; s.at(from + j / 8, () => {
+      const i = (j * 2) % roofs.length; s.fan(s.spot(roofs[i]!), { n: hit ? 7 : 1, spread: hit ? 1.1 : 0, power: hit ? 23 : 17, life: 0.9, tail: 0.6, size: hit ? 0.58 : 0.48, col: hit ? col : C.white, col2, quiet: true });
+      if (hit) { s.world.glow({ pulse: 0.45 }); fx.audio.boom('pop', 0.3, fx.pan(s.spot(roofs[i]!))); }
+    }); }
+  };
+  ticker(2, 2, C.gold, C.amber); ticker(5.5, 1.5, C.white, C.blue); ticker(9.5, 3, C.gold, C.red);
   // West calls, east answers. Politely at first.
   ([[0.25, 0, 0], [0.5, 4, 2], [0.75, 1, 0], [1, 3, 2], [1.25, 0, 0], [1.375, 1, 0], [1.625, 4, 2], [1.75, 3, 2]] as const).forEach(([b, i, c]) => s.at(b, () => s.fan(barge(i), { n: 5 + (b > 1 ? 2 : 0), spread: 0.6, lean: (2 - i) * 0.14, power: 36, size: 0.5, col: FLAG[c], col2: C.white, tail: 0.8 })));
   // They agree: five barges, one voice, three altitudes.
@@ -321,11 +348,12 @@ export function taipei(s: Show): void {
   const { fx, k } = s; const A = ANCHORS.taipei; const tip = A.top!;
   const tier = (i: number, up: number, o: FanOpts): void => wings(s, A[`t${i}L`]!, A[`t${i}R`]!, up, { n: 5, spread: 0.36, power: 34, life: 1.4, tail: 0.6, ...o });
   const tint = (i: number, shift = 0): RGB => hue((i / 8 + shift) % 1, 1.35);
+  const floor = (i: number, col: RGB, secs: number): void => band(s, A[`t${i}L`]!, A[`t${i}R`]!, col, secs);
   s.glow(0, { a: C.green, b: C.turq, neon: 0.3, windows: 0.5, speed: 1.2 });
   s.cam(0, { y: 4, z: 60, ly: 25 }, 0.1); s.cam(0.3, { y: 6, z: 72, ly: 27 }, 3);
 
   // Up the bamboo, one joint per beat.
-  for (let i = 1; i <= 8; i++) s.at((i - 1) / 4 + 0.06, () => { tier(i, 0.05, { col: tint(i), col2: C.gold }); s.world.glow({ pulse: 0.4 }); });
+  for (let i = 1; i <= 8; i++) s.at((i - 1) / 4 + 0.06, () => { tier(i, 0.05, { col: tint(i), col2: C.gold }); floor(i, tint(i), 1.1); s.world.glow({ pulse: 0.4 }); });
   // Down it, then up again twice as fast.
   s.glow(2, { a: C.rose, b: C.violet, neon: 0.7, speed: -2.4 });
   for (let i = 1; i <= 8; i++) { s.at(2.1 + (8 - i) / 8, () => tier(i, 0.55, { col: C.gold, col2: C.red, n: 4, quiet: i % 2 > 0 })); s.at(3.1 + (i - 1) / 10, () => tier(i, -0.12, { col: tint(i, 0.5), col2: C.white, n: 6, spread: 0.5, power: 40, quiet: i % 2 > 0 })); }
@@ -357,10 +385,14 @@ export function taipei(s: Show): void {
 
   // The shore counts along, louder each time.
   for (let j = 0; j < 6; j++) s.row(10 + j * 0.25 + (j > 3 ? 0.25 : 0), 6 + (j > 3 ? 3 : 0), { n: 3 + (j >> 1), spread: 0.5, power: 14 + j * 1.6, life: 1.2, col: j > 3 ? C.red : C.gold, col2: C.gold, tail: 0.7 });
+  // While the shore counts, the tower fills like a gauge, floor on floor, then goes dark for one breath.
+  for (let i = 1; i <= 8; i++) { const b = 10 + (i - 1) * 0.21; s.at(b, () => { floor(i, i > 5 ? C.red : C.gold, (11.82 - b) * s.bar); tier(i, 0.25, { n: 3, spread: 0.2, power: 16 + i, life: 0.9, col: i > 5 ? C.red : C.gold, col2: C.amber, quiet: true }); }); }
+  s.glow(11.82, { neon: 0.05, windows: 0.1, speed: 0.3 });
   // Tower and skyline together.
   s.glow(12, { a: C.gold, b: C.rose, neon: 1.4, windows: 0.7, speed: 5 }); s.cam(11.6, { y: 8, z: 86, ly: 30 }, 0.6);
   s.at(12, () => {
     const p = s.spot(tip); fx.boom(p, 'heavy', 1.8, C.gold, 0.5);
+    for (let i = 1; i <= 8; i++) floor(i, tint(i), 2.6);
     for (let i = 1; i <= 8; i++) tier(i, -0.05 + i * 0.1, { n: 6, spread: 0.3, power: 62 - i * 2, life: 2.8, tail: 1.2, col: tint(i), col2: C.gold, quiet: true });
     s.fan(p, { n: 15, spread: 2.7, power: 30, col: C.gold, life: 3, tail: 1.3, quiet: true });
     for (const a of [A.cityL!, A.cityR!]) s.fan(s.spot(a), { n: 9, spread: 1.6, power: 28, col: C.rose, col2: C.gold, quiet: true });

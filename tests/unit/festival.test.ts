@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AudioEngine } from '../../src/audio';
 import { WORLD_TRACKS } from '../../src/audio/world-tracks';
+import { Field } from '../../src/engine/field';
 import type { Style } from '../../src/engine/particle';
 import type { World } from '../../src/engine/world';
 import { byId, FIREWORKS } from '../../src/fireworks/catalog';
@@ -18,7 +19,7 @@ vi.mock('../../src/fireworks/shapes', () => {
   return { textPoints: set, shapePoints: set };
 });
 
-const SHOW_IDS = [...DEST_IDS, 'onesky'] as ShowId[];
+const SHOW_IDS = [...DEST_IDS, 'onesky', 'best'] as ShowId[];
 const SKIES = [['wide', 83, 58, 1], ['phone', 28, 65, 0.6], ['weak phone', 17, 58, 0.34]] as const;
 
 function rig(halfW: number, topY: number, density: number) {
@@ -30,7 +31,7 @@ function rig(halfW: number, topY: number, density: number) {
   } as unknown as AudioEngine);
   const check = (...v: unknown[]): void => { if (bad.length < 4 && v.some((x) => !Number.isFinite(x))) bad.push(JSON.stringify(v.map(String))); };
   const world = {
-    halfW, topY, density,
+    halfW, topY, density, field: new Field(),
     emit(ox: number, oy: number, oz: number, vx: number, vy: number, vz: number, s: Style, delay = 0) { check(ox, oy, oz, vx, vy, vz, delay, s.life, s.size, ...s.a, ...(s.b ?? []), s.trail ?? 0, s.drag ?? 1, s.gravity ?? 0); if (!(s.life > 0) || !(s.size > 0)) bad.push(`life ${s.life} size ${s.size}`); log.push(`${d.clock.now.toFixed(3)} ${ox.toFixed(2)} ${oy.toFixed(2)} ${vx.toFixed(2)} ${vy.toFixed(2)}`); },
     flash: (p: { x: number; y: number }, _c: unknown, power: number) => check(p.x, p.y, power), smoke() {}, shake() {}, glitch() {}, setParty() {}, shot() {}, glow() {}, setNight() {}, setExposure() {},
     setVenue: (a: unknown, solid = true) => venues.push([a, solid]),
@@ -87,7 +88,7 @@ describe('the festival', () => {
       for (const l of [0, 1, 2]) { expect(c.country[l]).toBeTruthy(); expect(c.blurb[l]).toBeTruthy(); for (const f of c.facts) expect(f[l]).toBeTruthy(); }
     }
     expect(FIREWORKS.filter((f) => f.group === 'world').map((f) => f.id)).toEqual([...DEST_IDS]);
-    expect(FIREWORKS.filter((f) => f.group === 'fusion')).toHaveLength(8);
+    expect(FIREWORKS.filter((f) => f.group === 'fusion')).toHaveLength(9);
     for (const id of SHOW_IDS) { expect(SCORES[id].arc).toHaveLength(SCORES[id].bars); expect(WORLD_TRACKS[id].steps).toBe(SCORES[id].bars * 16); expect(WORLD_TRACKS[id].bpm).toBe(SCORES[id].bpm); }
     expect(KEYS).toContain('passport');
   });

@@ -15,12 +15,16 @@ import { createSky } from '../scene/sky';
 import { createWater } from '../scene/water';
 import type { EnvArt } from '../world/pen';
 import { Venue, type Glow } from '../world/venue';
+import { Field } from './field';
+import { HoldPass } from './hold-pass';
 import { BURST_Z } from './host';
 import { ParticlePool, STRIDE, type RGB, type Style, type Vec3 } from './particle';
 import { finalFrag, headFrag, headVert, screenVert, smokeFrag, smokeVert, trailFrag, trailVert } from './shaders';
 import { FrameMonitor, HOME, TIERS, type Pose, type QualityPref, type Tier, type VisualPrefs, type World } from './world';
 
-const SMOKE = 72;
+const SMOKE = 108;
+/** Slots drawn per tier: big soft quads are the first thing a weak phone cannot afford. */
+const SMOKE_DRAWN: Record<Tier, number> = { low: 40, medium: 72, high: SMOKE };
 
 function quad(): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry();
@@ -67,6 +71,17 @@ export class Stage implements World {
   private smokeA: InstancedBufferAttribute;
   private smokeB: InstancedBufferAttribute;
   private smokeHead = 0;
+  private smokeGeo: InstancedBufferGeometry;
+  readonly field = new Field();
+  private hold: HoldPass | null = null;
+  private keep = 0;
+  private exposure = 1;
+  /** Living Cebu: the colour of the light in the sky, how much of it there is, and whether something big just happened. */
+  private mood = new Vector3(1, 0.7, 0.35);
+  private moodGoal = new Vector3(1, 0.7, 0.35);
+  private energy = 0;
+  private energyGoal = 0;
+  private cheer = 0;
   private prefs: VisualPrefs = { reduceMotion: false, reduceFlash: false, shake: true, bloom: true, density: 1 };
   private pose: Pose = { ...HOME };
   private goal: Pose = { ...HOME };
@@ -97,7 +112,9 @@ export class Stage implements World {
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
     this.renderer.setClearColor(0x02040c, 1);
     this.u = {
-      uTime: { value: 0 }, uReal: { value: 0 }, uDim: { value: 1 }, uDpr: { value: 1 }, uPixel: { value: 0.001 }, uLong: { value: 1 }, uGain: { value: 1 }, uTwinkle: { value: 1 }, uParty: { value: 0 }, uMoon: { value: new Vector3(-0.4, 0.44, -1).normalize() },
+      uTime: { value: 0 }, uReal: { value: 0 }, uDim: { value: 1 }, uDpr: { value: 1 }, uPixel: { value: 0.001 }, uLong: { value: 1 }, uGain: { value: 1 }, uTwinkle: { value: 1 }, uParty: { value: 0 },
+      uMood: { value: this.mood }, uEnergy: { value: 0 }, uCheer: { value: 0 }, uCalm: { value: 1 },
+      uBends: { value: 0 }, uBendA: { value: this.field.a }, uBendB: { value: this.field.b }, uMoon: { value: new Vector3(-0.4, 0.44, -1).normalize() },
       ...this.lights.uniforms,
     };
     this.scene.matrixWorldAutoUpdate = true;
@@ -116,11 +133,11 @@ export class Stage implements World {
     this.attach(this.heads, [[quad(), headMat]]);
     this.attach(this.live, [[ribbon(1), particles(trailVert, trailFrag)], [quad(), headMat]]);
 
-    const sg = quad();
+    const sg = this.smokeGeo = quad();
     this.smokeA = new InstancedBufferAttribute(new Float32Array(SMOKE * 4).fill(-1e4), 4);
     this.smokeB = new InstancedBufferAttribute(new Float32Array(SMOKE * 4), 4);
     sg.setAttribute('s0', this.smokeA); sg.setAttribute('s1', this.smokeB);
-    sg.instanceCount = SMOKE;
+    sg.instanceCount = SMOKE_DRAWN[tier];
     const smoke = new Mesh(sg, new ShaderMaterial({ vertexShader: smokeVert, fragmentShader: smokeFrag, uniforms: this.u, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }));
     smoke.frustumCulled = false; smoke.renderOrder = 12;
     this.scene.add(smoke);
@@ -163,17 +180,18 @@ export class Stage implements World {
   }
 
   private makeComposer(): void {
-    this.composer?.dispose();
+    this.composer?.dispose(); this.hold?.dispose(); this.hold = null;
     this.bloomPass?.dispose(); // the composer leaves its passes' buffers alone
     const spec = TIERS[this.tier];
     const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: spec.samples });
     this.composer = new EffectComposer(this.renderer, rt);
-    this.bloomPass = new UnrealBloomPass(new Vector2(4, 4), 0.27, 0.5, 0.55);
+    this.bloomPass = new UnrealBloomPass(new Vector2(4, 4), 0.19, 0.42, 0.6);
     // Cap what feeds the glow so overlapping bursts cannot flood the screen with white.
     const hp = this.bloomPass.materialHighPassFilter;
     hp.fragmentShader = hp.fragmentShader.replace(/65504\.0/, '2.5');
     this.bloomPass.enabled = spec.bloom && this.prefs.bloom;
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (this.keep > 0) this.composer.addPass(this.hold = new HoldPass());
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.finalPass);
   }
@@ -185,13 +203,21 @@ export class Stage implements World {
     (s.life < 0.1 ? this.live : (s.trail ?? 0) > 0 ? this.trails : this.heads).push(ox, oy, oz, vx, vy, vz, s, this.now() + delay);
   }
 
-  flash(p: Vec3, color: RGB, power: number, decay: number): void { this.lights.add(p.x, p.y, p.z, color, power, decay, this.real); }
+  flash(p: Vec3, color: RGB, power: number, decay: number): void {
+    this.lights.add(p.x, p.y, p.z, color, power, decay, this.real);
+    // The city listens too. Colours are normalised so a white flash does not wash the mood out.
+    const m = Math.max(color[0], color[1], color[2], 0.01); const w = Math.min(1, power * 0.55);
+    this.moodGoal.lerp(this.tmp.set(color[0] / m, color[1] / m, color[2] / m), w);
+    this.energyGoal = Math.min(1.4, this.energyGoal + power * 0.34);
+    if (power > 1.2) this.cheer = Math.min(1, this.cheer + (power - 1) * 1.1);
+  }
+  private tmp = new Vector3();
 
   smoke(p: Vec3, radius: number, density: number): void {
     const i = this.smokeHead;
-    this.smokeHead = (i + 1) % SMOKE;
+    this.smokeHead = (i + 1) % SMOKE_DRAWN[this.tier];
     this.smokeA.setXYZW(i, p.x, p.y, p.z, this.now());
-    this.smokeB.setXYZW(i, radius, 7, Math.random(), density);
+    this.smokeB.setXYZW(i, radius, 11, Math.random(), density);
     this.smokeA.needsUpdate = true; this.smokeB.needsUpdate = true;
   }
 
@@ -203,6 +229,7 @@ export class Stage implements World {
     this.prefs = p;
     this.lights.strength = p.reduceFlash ? 0.3 : 1;
     this.u.uTwinkle!.value = p.reduceFlash ? 0.25 : 1;
+    this.u.uCalm!.value = p.reduceMotion ? 0.15 : p.reduceFlash ? 0.5 : 1;
     this.bloomPass.enabled = TIERS[this.tier].bloom && p.bloom;
     this.applyDensity();
   }
@@ -217,6 +244,7 @@ export class Stage implements World {
   private changeTier(t: Tier): void {
     if (t === this.tier) { this.resize(); return; }
     this.tier = t;
+    this.smokeGeo.instanceCount = SMOKE_DRAWN[t]; this.smokeHead %= SMOKE_DRAWN[t];
     this.makeWater(TIERS[t].reflection);
     this.makeComposer();
     this.applyDensity();
@@ -262,6 +290,20 @@ export class Stage implements World {
   glow(g: Glow): void { this.venue?.light(this.prefs.reduceFlash ? { ...g, pulse: (g.pulse ?? 0) * 0.25 } : g); }
   setExposure(trails: number): void { this.long = trails; }
   setNight(sky: number): void { this.night = sky; }
+  setCamera(exposure: number, keep: number): void {
+    this.exposure = Math.max(0.3, Math.min(2.2, exposure));
+    const was = this.keep > 0; this.keep = Math.max(0, Math.min(0.97, keep));
+    if (was !== this.keep > 0) { this.makeComposer(); this.resize(); }
+  }
+
+  /** The light in the sky, as the city sees it: quick to rise, slow to settle. */
+  private feel(dt: number): void {
+    this.energyGoal *= Math.exp(-dt * 0.85);
+    this.energy += (this.energyGoal - this.energy) * (1 - Math.exp(-dt * (this.energyGoal > this.energy ? 3.2 : 1.1)));
+    this.mood.lerp(this.moodGoal, 1 - Math.exp(-dt * 2.2));
+    this.cheer *= Math.exp(-dt * 0.75);
+    this.u.uEnergy!.value = this.energy; this.u.uCheer!.value = this.cheer;
+  }
 
   /** Dip to black, change the scenery while nobody can see, come back up. */
   private moveScenery(dt: number): void {
@@ -276,7 +318,8 @@ export class Stage implements World {
     this.veil = Math.max(0, Math.min(1, this.veil + (this.travel ? dt * 2.4 : -dt * 1.5)));
     this.finalPass.uniforms.uVeil!.value = this.veil * this.veil * (3 - 2 * this.veil);
     this.venue?.update(dt, this.prefs.reduceMotion);
-    this.u.uDim!.value += (this.night - this.u.uDim!.value) * Math.min(1, dt * 1.6);
+    // Eyes adapt: while the sky is busy its background steps back, so bursts keep their contrast.
+    this.u.uDim!.value += (this.night * (1 - 0.3 * Math.min(1, this.energy)) - this.u.uDim!.value) * Math.min(1, dt * 1.6);
     this.u.uLong!.value += (this.long - this.u.uLong!.value) * Math.min(1, dt * 3);
   }
 
@@ -310,7 +353,10 @@ export class Stage implements World {
     this.u.uTime!.value = this.now();
     this.party += (this.partyGoal - this.party) * Math.min(1, realDt * 1.5);
     this.u.uParty!.value = this.party;
-    this.lights.update(simDt);
+    this.lights.update(simDt); this.field.update(simDt); this.feel(simDt);
+    this.u.uBends!.value = this.field.count;
+    this.finalPass.uniforms.uExposure!.value = this.exposure * (1 - 0.12 * Math.min(1, this.energy));
+    if (this.hold) { this.hold.keep = this.keep; this.hold.dt = simDt; }
     this.moveCamera(realDt);
     this.moveScenery(realDt);
     this.finalPass.uniforms.uGlitch!.value = this.real < this.glitchEnd ? this.glitchAmt : 0;
@@ -341,6 +387,7 @@ export class Stage implements World {
   }
 
   capture(): HTMLCanvasElement {
+    if (this.hold) this.hold.dt = 0;
     this.composer.render(0);
     const out = document.createElement('canvas');
     out.width = this.canvas.width; out.height = this.canvas.height;
@@ -348,12 +395,12 @@ export class Stage implements World {
     return out;
   }
 
-  clear(): void { this.trails.clear(); this.heads.clear(); this.live.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
+  clear(): void { this.field.clear(); this.energy = this.energyGoal = this.cheer = 0; this.trails.clear(); this.heads.clear(); this.live.clear(); this.lights.clear(); this.smokeA.array.fill(-1e4); this.smokeA.needsUpdate = true; for (const b of this.buffers) b.buf.needsUpdate = true; }
 
   dispose(): void {
     this.venue?.dispose();
     this.disposers.forEach((d) => d());
     this.scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); } });
-    this.water.dispose(); this.composer.dispose(); this.bloomPass.dispose(); this.renderer.dispose();
+    this.water.dispose(); this.composer.dispose(); this.bloomPass.dispose(); this.hold?.dispose(); this.renderer.dispose();
   }
 }

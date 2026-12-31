@@ -26,6 +26,15 @@ const TREMOLO = { dur: 0.45, gain: 0.07, type: 'sawtooth', attack: 0.01, chop: 1
 const SYNTH = { dur: 0.12, gain: 0.08, type: 'square', filter: { type: 'lowpass', freq: 2400 } } as const;
 
 export const WORLD_SIGNATURES: Readonly<Record<string, Sting>> = {
+  // Midnight Singularity: a clock running down, everything pulled inward, then gold.
+  singularity(g, t) {
+    [0, 0.11, 0.25, 0.43, 0.66].forEach((at, i) => g.tone({ t: t + at, freq: i % 2 ? 1500 : 2000, to: 1100, dur: 0.05, gain: 0.12, attack: 0.001 }));
+    g.tone({ t: t + 0.6, freq: 520, to: 36, dur: 0.6, gain: 0.14, type: 'sawtooth', attack: 0.25, release: 0.08, filter: { type: 'lowpass', freq: 2400, to: 120 } });
+    g.noise({ t: t + 0.6, dur: 0.58, gain: 0.16, attack: 0.5, filter: { type: 'bandpass', freq: 3500, to: 180, q: 2 } });
+    boom(g, t + 1.22, 100, 0.3);
+    for (const n of [50, 57, 62, 66, 69, 74]) g.tone({ t: t + 1.22, freq: hz(n), dur: 1.2, gain: 0.038, type: n < 66 ? 'sawtooth' : 'triangle', attack: 0.03, release: 0.4, filter: { type: 'lowpass', freq: 2200 } });
+    g.bell(t + 1.22, hz(81), 1.2, 0.06);
+  },
   // A precise arpeggio and one clean kick.
   singapore(g, t) {
     phrase(g, t, every(0.1, 64, 71, 76, 79, 83, 88, 83, 88), SYNTH);

@@ -66,13 +66,17 @@ export function rio(s: Show): void {
   const A = ANCHORS.rio; const flag = [C.green, C.gold, C.blue] as const;
   s.glow(0, { a: C.green, b: C.gold, neon: 0.6, windows: 0.7, speed: 1.2 });
   s.cam(0, { y: 5, z: 74, ly: 23 }, 2);
-  // Tamborim pattern: which sixteenth, which barge. Never where the feet expect it.
-  const beat = [[0, 0], [3, 4], [6, 1], [10, 3], [12, 2]] as const;
+  // Which sixteenth, which barge, and which drum: the surdo (on the feet) throws low and wide, the tamborim
+  // (between them) throws one thin tall line, the agogo answers in a tight middle bunch.
+  const beat = [[0, 0, 0], [3, 4, 1], [4, 2, 0], [6, 1, 1], [10, 3, 2], [12, 2, 0], [14, 4, 1]] as const;
   const groove = (from: number, to: number, power: number, n: number, col: (i: number, bar: number) => RGB): void => {
-    for (let b = from; b < to; b++) beat.forEach(([q, barge], i) => s.at(b + q / 16, () => {
-      const x = (barge / 2 - 1) * 0.86 * (b % 2 ? -1 : 1);
-      s.fan(v3(s.x(x), 0.6), { n, spread: 0.72, lean: x * -0.18, power, col: col(i, b), col2: mix(col(i, b), C.ember, 0.6), tail: 0.6, life: 1.5, glitter: 0.25 });
-      s.world.glow({ pulse: 0.4 });
+    for (let b = from; b < to; b++) beat.forEach(([q, barge, drum], i) => s.at(b + q / 16, () => {
+      const x = (barge / 2 - 1) * 0.86 * (b % 2 ? -1 : 1); const c = col(i, b);
+      const o = { col: c, col2: mix(c, C.ember, 0.6), glitter: 0.25 };
+      if (drum === 0) { for (const f of q === 0 ? [1] : [-1, 1]) s.fan(v3(s.x(x + f * (q === 0 ? 0 : 0.55)), 0.6), { ...o, n: n + 4, spread: 2.1, power: power * 0.44, tail: 0.5, life: 1.2 }); }
+      else if (drum === 1) s.fan(v3(s.x(x), 0.6), { ...o, n: 1, spread: 0, lean: x * -0.3, power: power * 1.3, size: 0.6, tail: 1.1, life: 1.9, quiet: true });
+      else s.fan(v3(s.x(x), 0.6), { ...o, n, spread: 0.5, lean: x * -0.18, power: power * 0.85, tail: 0.6, life: 1.5 });
+      s.world.glow({ pulse: drum === 0 ? 0.55 : 0.25 });
     }));
   };
   groove(0, 3, 36, 3, (i) => flag[i % 3]!);
@@ -182,7 +186,7 @@ const GIRL = {
 /** Seoul Dreamscape: two banks copy each other until, one quiet minute, the magpies build a bridge between them. */
 export function seoul(s: Show): void {
   const { fx, k } = s; const A = ANCHORS.seoul;
-  const pastel = [C.pink, C.violet, C.turq, C.champagne] as const;
+  const pastel = [mix(C.pink, C.champagne, 0.35), mix(C.violet, C.champagne, 0.25), mix(C.turq, C.champagne, 0.35), C.champagne] as const;
   const both = (fn: (f: 1 | -1) => void): void => { fn(-1); fn(1); };
   s.glow(0, { a: C.violet, b: C.pink, neon: 0.35, windows: 0.5, speed: 0.4 });
   s.cam(0, { y: 5, z: 72, ly: 22 }, 3);
@@ -237,7 +241,8 @@ export function seoul(s: Show): void {
   for (const [b, x, y, c] of [[8.75, 0.72, 0.5, 1], [9.25, 0.5, 0.74, 0], [9.75, 0.82, 0.7, 2]] as const) both((f) => s.shell(b, x * f, y, pastel[c]!, (p) => blossom(s, p, 13, pastel[c]!, C.rose, f * 0.4), { size: 0.7 }));
   s.bloom(10, 0, 0.84, [{ r: 22, n: 200, a: C.pink, b: C.champagne }, { r: 13, n: 80, a: C.turq, b: C.white, look: 'dot' }], { size: 1.1 });
   s.pulse(9, 12, 0.35, 2);
-  for (const [b, x, y, c] of [[10.35, 0.36, 0.58, 1], [10.7, 0.66, 0.8, 0], [11, 0.4, 0.86, 2], [11.3, 0.78, 0.56, 3]] as const) both((f) => s.bloom(b, x * f, y, [{ r: 16, n: 96, a: pastel[c]!, b: pastel[(c + 1) % 4]! }, { r: 8, n: 34, a: C.white, b: pastel[c]!, look: 'dot' }], { size: 0.8, smoke: 0.2 }));
+  // Then only ribbons: a few shells that open high and let long tails down to the water, each pale, then coloured, then gold.
+  for (const [b, x, y, c] of [[10.4, 0.66, 0.86, 0], [11, 0.38, 0.8, 1]] as const) both((f) => s.bloom(b, x * f, y, [{ r: 17, n: 46, a: C.champagne, look: 'weep', o: { m: pastel[c]!, life: 5.4, trail: 2.4, gravity: 3.4, twinkle: 0.45 } }], { size: 0.7, smoke: 0.2 }));
   s.wave(10.5, 1, 8, 0, { n: 3, spread: 0.4, lean: -0.3, power: 34, col: C.violet, col2: C.pink });
   // One flower as wide as the river: the left half pink, the right half lavender, the same flower.
   s.at(12 - 0.9 / s.bar, () => { fx.audio.launch(0, 0.9); both((f) => comet(s, v3(f * s.W * 0.9, 0.6), s.p(0, 0.58), 0.9, f < 0 ? C.pink : C.violet, C.champagne, { size: 0.7, trail: 1 })); });
@@ -289,7 +294,7 @@ export function montreal(s: Show): void {
   const splash = (bar: number, x: number, y: number, r: number, a: RGB, b: RGB): void => s.shell(bar, x, y, a, (p) => {
     // Paint thrown at a wall: uneven arms, each ending in drops.
     const arms = Array.from({ length: 17 }, () => [s.rng() * 0.3, 0.5 + s.rng() * 0.6] as const);
-    fx.burst(p, (i) => { const j = i % 17; const [o, l] = arms[j]!; const q = Math.floor(i / 17) / 9; const an = (j / 17) * 6.283 + o; return [Math.cos(an) * l * (0.25 + q * 0.75), Math.sin(an) * l * (0.25 + q * 0.75), 0]; }, r, 100, star(a, b, { drag: 3.6, life: 2.2, trail: 0.9, size: 0.36 }));
+    fx.burst(p, (i) => { const j = i % 17; const [o, l] = arms[j]!; const q = Math.floor(i / 17) / 9; const an = (j / 17) * 6.283 + o; return [Math.cos(an) * l * (0.25 + q * 0.75), Math.sin(an) * l * (0.25 + q * 0.75), 0]; }, r, 100, star(C.white, b, { m: a, drag: 3.6, life: 2.4, trail: 0.9, size: 0.46 }));
     arms.forEach(([o, l], j) => { const an = (j / 17) * 6.283 + o; const v = r * k * l * 3.6 * 1.08; fx.host.emit(p.x, p.y, p.z, Math.cos(an) * v, Math.sin(an) * v, 0, { life: 2.4, size: 0.6, a: b, trail: 0.2, drag: 3.6, gravity: 2.4, hold: 0.4 }); });
   }, { size: r / 20 });
   splash(4, -0.35, 0.7, 23, C.green, C.gold); splash(4.5, 0.45, 0.62, 21, C.violet, C.turq); splash(5, 0, 0.82, 25, C.blue, C.violet); splash(5.375, -0.7, 0.55, 17, C.gold, C.green); splash(5.625, 0.72, 0.8, 17, C.turq, C.blue);
@@ -316,12 +321,15 @@ export function montreal(s: Show): void {
     fx.boom(s.p(0, 0.5), 'heavy', 1.6, C.green, 0.3);
     const rays = fx.count(92);
     for (const layer of [0, 1]) for (let i = 0; i < rays; i++) {
-      const u = i / (rays - 1); const x = s.x((u * 2 - 1) * 1.03); const hem = s.y(layer ? 0.36 : 0.08) + (4.2 * Math.sin(u * 8.5 + layer * 2.2) + 1.5 * Math.sin(u * 21)) * k;
-      const tall = (15 + 9 * Math.abs(Math.sin(u * 13 + layer))) * k; const wait = Math.abs(u - 0.5) * 0.5 + layer * 0.35;
-const top = layer ? C.violet : C.blue; const low = layer ? C.turq : C.green;
+      const u = i / (rays - 1); const x = s.x((u * 2 - 1) * 1.03) + fx.r(-0.9, 0.9) * k; const hem = s.y(layer ? 0.36 : 0.08) + (4.2 * Math.sin(u * 8.5 + layer * 2.2) + 1.5 * Math.sin(u * 21)) * k;
+      // Folds: rays bunch into bright pleats with dim gaps between them, and no two reach the same height.
+      const fold = Math.max(0, Math.sin(u * 19 + layer * 1.7 + Math.sin(u * 7) * 1.5)) ** 0.7; const glow = 0.3 + 0.85 * fold;
+      const tall = (7 + 17 * fold + fx.r(-2, 7)) * k; const wait = Math.abs(u - 0.5) * 0.5 + layer * 0.35;
+      const top = layer ? C.violet : C.blue; const low = layer ? C.turq : C.green;
       // Each ray is three lengths of light, thinner and bluer as it climbs, with a few sparks loose inside it.
-      for (let j = 0; j < 3; j++) { const c = scale(mix(low, top, j / 2), 0.62 - j * 0.14); fx.host.emit(x, hem + (tall * j) / 3, -30 - layer * 4, 0, tall / 3, 0, { life: 4.2 - j * 0.7, lifeVar: 0.15, size: 0.3 - j * 0.05, a: c, b: scale(c, 0.3), drag: -1, trail: 1, twinkle: 0.2 }, wait + j * 0.07); }
-      for (let j = 0; j < 3; j++) fx.host.emit(x, hem, -30 - layer * 4, 0, fx.r(0.3, 1.1) * tall * 2.2, 0, { life: 3, lifeVar: 0.3, size: 0.36, a: low, b: top, trail: 0.3, drag: 2.2, gravity: 0.5, hold: 1.5, twinkle: 0.5 }, wait);
+      for (let j = 0; j < 3; j++) { const c = scale(mix(low, top, j / 2), (0.72 - j * 0.24) * glow); fx.host.emit(x, hem + (tall * j) / 3, -30 - layer * 4, 0, tall / 3, 0, { life: 4.2 - j * 0.7, lifeVar: 0.15, size: 0.42 - j * 0.1, a: c, b: scale(c, 0.3), drag: -1, trail: 1, twinkle: 0.2 }, wait + j * 0.07); }
+      fx.host.emit(x, hem, -30 - layer * 4, 0, 0, 0, { life: 3.8, lifeVar: 0.2, size: 0.7, a: scale(low, glow * 0.8), b: scale(low, 0.2), drag: 1, twinkle: 0.3 }, wait);
+      if (fold > 0.4) for (let j = 0; j < 3; j++) fx.host.emit(x, hem, -30 - layer * 4, 0, fx.r(0.3, 1.1) * tall * 2.2, 0, { life: 3, lifeVar: 0.3, size: 0.36, a: low, b: top, trail: 0.3, drag: 2.2, gravity: 0.5, hold: 1.5, twinkle: 0.5 }, wait);
       // Gold drips from the hem.
       if (i % 2 === layer) fx.host.emit(x, hem, -29, 0, -1, 0, { life: 3.6, lifeVar: 0.2, size: 0.32, a: C.gold, b: C.ember, trail: 1.1, drag: 0.8, gravity: 4, twinkle: 0.7 }, wait + 0.2);
     }
@@ -366,7 +374,7 @@ export function liuyang(s: Show): void {
     for (let c = 0; c < cols; c++) {
       const nx = (c / (cols - 1)) * 1.7 - 0.85; const T = 0.8;
       s.at(bar - T / s.bar, () => comet(s, v3(s.x(nx), 0.5), s.p(nx, 0.92), T, C.gold, C.ember, { trail: 0.35, size: 0.4 }));
-      for (let r = 0; r < 4; r++) s.at(bar + order(c, r), () => { const p = s.p(nx, 0.26 + r * 0.22); fx.burst(p, 'ring', 4.1, 20, star(col(c, r), C.gold, { drag: 4, life: 1.5, trail: 0.18, gravity: 0.8, hold: 0.8 })); fx.burst(p, 'ring', 1.6, 7, { life: 1.4, size: 0.5, a: C.gold, drag: 4 }); });
+      for (let r = 0; r < 4; r++) s.at(bar + order(c, r), () => { const p = s.p(nx, 0.26 + r * 0.22); const R = Math.min(4.9, (s.W * 0.8) / ((cols - 1) * k), ((s.y(0.22) - s.y(0)) * 0.47) / k); fx.burst(p, 'ring', R, 30, star(C.champagne, C.gold, { m: col(c, r), drag: 4, life: 1.8, size: 0.52, trail: 0.4, gravity: 0.8, hold: 0.8 })); fx.burst(p, 'ring', R * 0.4, 9, { life: 1.6, size: 0.65, a: C.gold, b: col(c, r), drag: 4 }); });
     }
     s.at(bar, () => fx.audio.boom('crackle', 0.8, 0));
   };
@@ -457,7 +465,10 @@ export function rhine(s: Show): void {
   });
   // Question, answer.
   const letter = (bar: number, left: boolean, n: number, col: RGB, power: number): void => s.at(bar, () => s.fan(left ? L : R, { n, spread: 0.2 + n * 0.11, lean: left ? 0.34 : -0.34, power: power * (left ? 0.85 : 1), col, tail: 1.3, life: 2.5 }));
+  letter(0.25, false, 1, C.amber, 28);
   letter(0.6, true, 1, C.gold, 34); letter(1.2, false, 1, C.gold, 36); letter(1.8, true, 3, C.amber, 34); letter(2.3, false, 3, C.amber, 37);
+  // The boats answer each letter with a small one of their own.
+  for (const [b, x] of [[0.9, -0.3], [1.5, 0.42], [2.05, -0.62], [2.55, 0.15]] as const) s.at(b, () => s.fan(v3(s.x(x), 0.6), { n: 5, spread: 1.3, power: 15, col: C.champagne, col2: C.amber, life: 1.6, tail: 0.7 }));
   // Few, high, and never in a hurry.
   const cascade = (bar: number, x: number, y: number, r: number, heart?: RGB): void => s.bloom(bar, x, y, [{ r, n: 120, a: C.kin, look: 'weep', o: { life: 6, trail: 2, gravity: 3.8 } }, ...(heart ? [{ r: r * 0.34, n: 30, a: heart, look: 'dot' as const }] : [])], { size: r / 24, smoke: 0.3, rise: 1.25 });
   cascade(2.75, -0.42, 0.66, 21, C.red); cascade(3.35, 0.42, 0.72, 21, C.red);
@@ -486,8 +497,8 @@ export function rhine(s: Show): void {
   s.motion(7.45, 0.55, (u) => { for (const f of [-1, 1]) for (let j = 0; j < 3; j++) { const x = f * s.W * 1.02 * (1 - u) + fx.r(-1, 1); fx.host.emit(x, edge(x), -30, 0, 0, 0, { life: 5.5, lifeVar: 0.1, size: 0.42, a: C.gold, b: C.amber, twinkle: 0.4, drag: 1 }); } }, 40);
   s.at(8, () => fx.boom(v3(0, edge(0)), 'heavy', 1.6, C.gold, 0.4));
   s.motion(8, 1.05, (u) => {
-    const n = Math.round(26 * (1 - Math.max(0, u - 0.6) * 2) * Math.max(0.6, fx.host.density) * Math.min(1, s.W / 60));
-    for (let i = 0; i < n; i++) { const x = s.W * 1.03 * (s.rng() * 2 - 1); const y = edge(x); fx.host.emit(x, y, -29.5, fx.r(-0.6, 0.6), fx.r(-3, 1), 0, { life: 0.9 + Math.sqrt(y / 4.6), lifeVar: 0.14, size: 0.24, a: i % 7 ? C.gold : C.champagne, b: C.kin, trail: 0.85, drag: 0.55, gravity: 13, twinkle: 0.5 }); }
+    const n = Math.round(17 * (1 - Math.max(0, u - 0.6) * 2) * Math.max(0.6, fx.host.density) * Math.min(1, s.W / 60));
+    for (let i = 0; i < n; i++) { const x = s.W * 1.03 * (s.rng() * 2 - 1); const y = edge(x); fx.host.emit(x, y, -29.5, fx.r(-0.6, 0.6), fx.r(-3, 1), 0, { life: 0.5 + Math.sqrt(y / 6), lifeVar: 0.35, size: 0.24, a: i % 7 ? C.gold : C.champagne, m: C.kin, b: scale(C.red, 0.5), trail: 0.85, drag: 0.55, gravity: 13, twinkle: 0.5 }); }
   }, 40);
   s.at(8.05, () => { s.fan(L, { n: 7, spread: 1.6, power: 27, col: C.red, col2: C.gold, tail: 1.2, life: 2.6 }); s.fan(R, { n: 7, spread: 1.6, power: 30, col: C.red, col2: C.gold, tail: 1.2, life: 2.6 }); });
   cascade(8.02, 0, 0.84, 26, C.red);

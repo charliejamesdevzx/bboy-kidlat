@@ -49,6 +49,16 @@ Particles live in fixed-size pools and are drawn as instanced geometry; only cha
 
 There are three quality tiers (low, medium, high), chosen from core count, memory, texture size and whether the device looks like a phone. In Auto, slow frames first lower the render resolution, then the tier. It never steps back up, so it cannot oscillate. An idle sky renders at half rate and the loop stops while the tab is hidden.
 
+## Living Sky
+
+Sparks follow a closed-form path, so nothing on the CPU can push them. `engine/field.ts` keeps at most four *bends* (place, reach, wind, growth, spin); the vertex shaders pass every spark through them, and `Field.warp` mirrors that on the CPU. One gesture moves thousands of sparks for the price of eight uniforms and adds no particles.
+
+`modes/gesture.ts` reads a stroke as a tap, circle, line or bend. `modes/living.ts` turns strokes, keys and buttons into bends or fireworks, stops adding sparks above a fixed number, and cancels everything it scheduled when it ends. `App` sends it input only in Living Sky or while a show calls `director.onInvite(true)`.
+
+`fireworks/reactions.ts` is a short list of written pairs, not a mixer. Each one has a fixed length and a tested ceiling on sparks.
+
+The same uniforms carry the mood of the show (`uMood`, `uEnergy`, `uCheer`): the city, crowd and water read them, and nothing in the scenery knows about particular fireworks. Long exposure (`engine/hold-pass.ts`) keeps the brighter of the new frame and a fading copy of the last one. Its buffers exist only while it is on.
+
 ## Audio
 
 Everything is synthesised with the Web Audio API, starting after the first button press. There are no audio files. The Grand Finale is 24 bars at 128 BPM, and `modes/finale.ts` cuts its shots to those bars.
@@ -61,7 +71,7 @@ Everything is synthesised with the Web Audio API, starting after the first butto
 
 ## Offline
 
-A small plugin in `vite.config.ts` writes `sw.js` from `src/sw.js` with the list of built files and a version hash. Page loads go to the network first and fall back to the cache; other same-origin requests are served from the cache first. The service worker is registered in production builds only.
+A small plugin in `vite.config.ts` writes `sw.js` from `src/sw.js` with the list of built files and a version hash. Page loads go to the network first, but a new page is shown only if it arrives within four seconds and every file it names is cached or downloads in full; otherwise the saved release plays. Other same-origin requests are served from the cache first. The current release and one complete earlier release are kept, nothing else, and nothing is cached at runtime. The service worker is registered in production builds only.
 
 ## Deployment
 

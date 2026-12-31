@@ -13,7 +13,9 @@ export interface Settings {
 }
 export interface Save { settings: Settings; achievements: string[]; seen: string[]; lab: LabConfig; labs: LabConfig[]; show: ShowConfig;
   /** World Festival: places watched to the end, favourites, and whether to travel or stay over Cebu. */
-  stamps: DestId[]; faves: DestId[]; abroad: boolean }
+  stamps: DestId[]; faves: DestId[]; abroad: boolean;
+  /** Has seen the Living Sky lesson. */
+  taught: boolean }
 
 export const KEY = 'bboy-kidlat.v1';
 export const MAX_LABS = 12;
@@ -21,7 +23,7 @@ export const MAX_LABS = 12;
 export function defaults(reduced = false): Save {
   return {
     settings: { lang: 'fil', quality: 'auto', audio: { master: 0.8, music: 0.6, sfx: 0.9, muted: false }, density: 1, reduceMotion: reduced, reduceFlash: reduced, shake: !reduced, bloom: true },
-    achievements: [], seen: [], lab: { ...DEFAULT_LAB }, labs: [], show: { cells: [] }, stamps: [], faves: [], abroad: true,
+    achievements: [], seen: [], lab: { ...DEFAULT_LAB }, labs: [], show: { cells: [] }, stamps: [], faves: [], abroad: true, taught: false,
   };
 }
 
@@ -51,7 +53,7 @@ export function parseSave(raw: string | null, reduced = false): Save {
     lab: cleanLab(j.lab) ?? d.lab,
     labs: (Array.isArray(j.labs) ? j.labs : []).slice(0, MAX_LABS).map(cleanLab).filter((x): x is LabConfig => !!x),
     show: cleanShow(j.show) ?? d.show,
-    stamps: places(j.stamps), faves: places(j.faves), abroad: bool(j.abroad, true),
+    stamps: places(j.stamps), faves: places(j.faves), abroad: bool(j.abroad, true), taught: bool(j.taught, false),
   };
 }
 

@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { FLASH } from '../engine/shaders';
 import { createRng, range } from '../engine/rng';
+import { hype, SKY_LIGHT } from './live';
 
 type U = Record<string, IUniform>;
 
@@ -43,7 +44,7 @@ function buildings(u: U): InstancedMesh {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uReal; ${FLASH} ${HAZE}
+      uniform float uReal; ${FLASH} ${HAZE} ${SKY_LIGHT}
       varying vec3 vP; varying vec3 vW; varying vec3 vN; varying vec2 vInfo; varying vec3 vS;
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
@@ -60,12 +61,16 @@ function buildings(u: U): InstancedMesh {
           float slow = h21(id + floor(uReal * 0.05 + r * 9.0));
           float on = step(0.50 + 0.3 * vInfo.x, r) * step(0.12, slow);
           vec3 warm = mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.80, 1.0), step(0.72, h21(vec2(vInfo.x * 7.0, id.y * 0.11 + r * 0.1))));
-          c += win * on * warm * (0.16 + 0.62 * r * r) * facing;
+          // More rooms switch on as the sky gets busier; every window has its own threshold, so they arrive scattered.
+          float need = 0.50 + 0.3 * vInfo.x;
+          float boost = 0.24 * min(uEnergy, 1.2);
+          float extra = (1.0 - step(need, r)) * smoothstep(need - 0.02, need + 0.02, r + boost) * step(0.02, boost) * step(0.12, slow);
+          c += win * (on * (0.16 + 0.62 * r * r) + extra * (0.12 + 0.2 * r)) * warm * facing;
         }
         if (vInfo.y > 0.0) {
           float edge = step(side, 0.4) + step(width - 0.4, side) + step(vS.y - 0.5, vP.y);
           float run = 0.55 + 0.45 * sin(vP.y * 0.35 - uReal * 1.8 + vInfo.x * 9.0);
-          c += min(edge, 1.0) * mix(hue(vInfo.y), vec3(1.0), 0.15) * run * 0.85;
+          c += min(edge, 1.0) * mix(mix(hue(vInfo.y), vec3(1.0), 0.15), uMood, 0.85 * LIT) * run * 0.85;
         }
         if (vS.x < 1.0) c += vec3(1.3, 0.06, 0.04) * step(0.93, vP.y / vS.y) * (0.5 + 0.5 * sin(uReal * 2.4 + vInfo.x * 20.0)) * 2.0;
         c += flashAt(vW, 62.0) * vec3(0.06, 0.065, 0.085) * (vN.y > 0.5 ? 1.5 : facing);
@@ -128,14 +133,26 @@ function mountains(u: U): Group {
   return g;
 }
 
-function lightPoints(u: U, pos: number[], info: number[], size: number): Points {
+/** Small round lights. Deck lamps (`deck`) also take the sky's colour, chasing away from the two pylons. */
+function lightPoints(u: U, pos: number[], info: number[], size: number, deck = false): Points {
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   geo.setAttribute('aInfo', new BufferAttribute(new Float32Array(info), 2));
   const p = new Points(geo, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...u, uSize: { value: size } },
-    vertexShader: `attribute vec2 aInfo; uniform float uSize; uniform float uReal; uniform float uDpr; varying vec3 vC;
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...u, uSize: { value: size }, uHype: hype(u).uHype },
+    defines: deck ? { DECK: 1 } : {},
+    vertexShader: `attribute vec2 aInfo; uniform float uSize; uniform float uReal; uniform float uDpr; uniform float uHype; ${SKY_LIGHT} varying vec3 vC;
       void main(){ vec3 warm = mix(vec3(1.0,0.60,0.25), vec3(0.75,0.86,1.0), step(0.8, aInfo.x)); vC = warm * (0.22 + aInfo.y) * (0.85 + 0.15 * sin(uReal * 2.0 + aInfo.x * 80.0));
+      #ifdef DECK
+        float d = min(abs(position.x - ${PYLON_X[0]}), abs(position.x - ${PYLON_X[1]}));
+        float chase = pow(0.5 + 0.5 * cos(d * 0.16 - uReal * 5.0), 6.0);
+        vC = mix(vC, uMood * (0.7 + chase * (0.6 + 1.1 * uHype) * uCalm), 0.9 * LIT);
+      #else
+        // The waterfront breathes with the show.
+        float e = min(uEnergy, 1.2);
+        vC *= 1.0 + e * (0.16 + 0.22 * uCalm * sin(uReal * 1.7 + position.x * 0.05));
+        vC = mix(vC, uMood * dot(vC, vec3(0.45)), 0.3 * LIT);
+      #endif
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uSize * uDpr * (0.7 + aInfo.y); }`,
     fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * smoothstep(1.0, 0.0, d), 1.0); }`,
   }));
@@ -144,6 +161,10 @@ function lightPoints(u: U, pos: number[], info: number[], size: number): Points 
 }
 
 /** A cable-stayed bridge inspired by the Cebu-Cordova Link Expressway, crossing the channel at an angle. */
+// Where the two pylons stand along the deck (s), and their x, for the deck-lamp chase.
+const PYLONS = [0.30, 0.62] as const;
+const PYLON_X = PYLONS.map((s) => (150 - 365 * s).toFixed(1));
+
 function bridge(u: U): Group {
   const g = new Group();
   const A = new Vector3(150, 9, -62);
@@ -157,9 +178,10 @@ function bridge(u: U): Group {
   const solid = new ShaderMaterial({
     uniforms: { ...u },
     vertexShader: `varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uReal; ${FLASH} ${HAZE} varying vec3 vW; varying vec3 vN;
+    fragmentShader: `uniform float uReal; ${FLASH} ${HAZE} ${SKY_LIGHT} varying vec3 vW; varying vec3 vN;
       void main(){ float up = clamp(vW.y / 48.0, 0.0, 1.0);
         vec3 lamp = mix(vec3(1.0, 0.56, 0.16), vec3(0.16, 0.42, 1.0), smoothstep(0.2, 0.95, up));
+        lamp = mix(lamp, uMood, 0.85 * LIT);
         float f = 0.3 + 0.7 * abs(vN.z);
         vec3 c = lamp * (vW.y > 13.0 ? 0.24 + 0.24 * up : 0.085) * f + flashAt(vW, 50.0) * 0.12;
         gl_FragColor = vec4(haze(c, distance(vW, cameraPosition) * 0.75), 1.0); }`,
@@ -183,7 +205,7 @@ function bridge(u: U): Group {
   }
   const cab: number[] = [];
   const cabInfo: number[] = [];
-  for (const s of [0.30, 0.62]) {
+  for (const s of PYLONS) {
     const top = at(s, 52);
     for (const side of [-1, 1]) {
       const foot = at(s, -2).addScaledVector(across, side * 2.4);
@@ -207,21 +229,26 @@ function bridge(u: U): Group {
   geo.setAttribute('position', new BufferAttribute(new Float32Array(cab), 3));
   geo.setAttribute('aInfo', new BufferAttribute(new Float32Array(cabInfo), 2));
   const cables = new LineSegments(geo, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...u },
+    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...u, uHype: hype(u).uHype },
     vertexShader: `attribute vec2 aInfo; varying vec2 vI; varying vec3 vW; void main(){ vI = aInfo; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform float uReal; uniform float uParty; ${FLASH} varying vec2 vI; varying vec3 vW;
+    fragmentShader: `uniform float uReal; uniform float uParty; uniform float uHype; ${FLASH} ${SKY_LIGHT} varying vec2 vI; varying vec3 vW;
       void main(){ float wave = 0.5 + 0.5 * sin(vI.x * 5.0 - uReal * (1.4 + uParty * 4.0) + vI.y * 5.0);
         vec3 c = mix(vec3(0.10, 0.30, 1.0), vec3(1.0, 0.70, 0.20), wave);
-        gl_FragColor = vec4(c * (0.20 + 0.42 * wave * (1.0 + uParty)) + flashAt(vW, 50.0) * 0.10, 1.0); }`,
+        c = mix(c, uMood, 0.9 * LIT) * (0.20 + 0.42 * wave * (1.0 + uParty));
+        // vI.x is 1 at the pylon top and 0 at the deck: pulses run outward, brighter on a big moment.
+        float chase = pow(0.5 + 0.5 * cos(6.28318 * ((1.0 - vI.x) * 1.3 - uReal * 0.8 + vI.y * 0.35)), 8.0);
+        c += mix(uMood, vec3(1.0), 0.12) * chase * LIT * uCalm * (0.4 + 0.9 * uHype);
+        gl_FragColor = vec4(c + flashAt(vW, 50.0) * 0.10, 1.0); }`,
   }));
   cables.frustumCulled = false;
+  cables.onBeforeRender = hype(u).tick;
   g.add(cables);
 
   // Deck lamps, then traffic streaming both ways.
   const lamps: number[] = [];
   const li: number[] = [];
   for (let i = 0; i <= 120; i++) { const p = at(i / 120, deckY(i / 120) + 1.6); lamps.push(p.x, p.y, p.z); li.push(0.3, 0.8); }
-  g.add(lightPoints(u, lamps, li, 3));
+  g.add(lightPoints(u, lamps, li, 3, true));
   const n = 90;
   const car = new BufferGeometry();
   const cd = new Float32Array(n * 3);

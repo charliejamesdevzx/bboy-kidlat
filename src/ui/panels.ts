@@ -34,6 +34,8 @@ function loading(app: App, id: PanelId): Child[] { void app.loadFest().then((f) 
 function menu(app: App): Child[] {
   const item = (k: Key, sub: Key, go: () => void): HTMLElement => h('button', { type: 'button', class: 'item', click: go }, h('span', {}, h('b', {}, t(k)), h('small', {}, t(sub))), icon('next'));
   return [
+    item('best', 'bestSub', () => void app.travel(['best'])),
+    item('living', 'livingSub', () => app.living()),
     item('tour', 'tourSub', () => app.open('mundo')),
     item('finale', 'finaleSub', () => app.finale()),
     item('collection', 'collectionSub', () => app.open('collection')),

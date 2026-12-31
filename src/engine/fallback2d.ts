@@ -1,5 +1,6 @@
+import { Field } from './field';
 import { BURST_Z } from './host';
-import { ParticlePool, STRIDE, positionAt, type RGB, type Style, type Vec3 } from './particle';
+import { ParticlePool, STRIDE, positionAt, unpackKind, type RGB, type Style, type Vec3 } from './particle';
 import { createRng } from './rng';
 import { paint } from '../world/venue-paint';
 import type { EnvArt } from '../world/pen';
@@ -15,6 +16,8 @@ const css = (r: number, g: number, b: number, a: number): string => {
 export class Fallback2D implements World {
   readonly kind = 'canvas2d' as const;
   readonly tier: Tier = 'low';
+  readonly field = new Field();
+  private exposure = 1;
   halfW = 50; topY = 48; density = 0.32;
   private g: CanvasRenderingContext2D;
   private pool = new ParticlePool(CAP);
@@ -42,6 +45,7 @@ export class Fallback2D implements World {
   glow(): void { /* windows stay as painted */ }
   setNight(): void { /* the backdrop is painted once */ }
   setExposure(): void { /* trails are fixed here */ }
+  setCamera(exposure: number): void { this.exposure = exposure; }
   setQuality(): void { /* one level */ }
   setPrefs(p: VisualPrefs): void { this.density = 0.32 * p.density; this.strength = p.reduceFlash ? 0.25 : 1; }
 
@@ -107,7 +111,7 @@ export class Fallback2D implements World {
     g.globalCompositeOperation = 'source-over';
     if (this.bg) g.drawImage(this.bg, 0, 0);
     g.globalCompositeOperation = 'lighter';
-    this.haze *= Math.exp(-dt * 2.4);
+    this.haze *= Math.exp(-dt * 2.4); this.field.update(dt);
     if (this.haze > 0.01) { g.fillStyle = css(this.glowCol[0] * 0.3, this.glowCol[1] * 0.3, this.glowCol[2] * 0.3, this.haze); g.fillRect(0, 0, this.w, this.h); }
     const a: Vec3 = { x: 0, y: 0, z: 0 }; const b: Vec3 = { x: 0, y: 0, z: 0 };
     const hy = this.project(0, 0, BURST_Z)[1];
@@ -118,8 +122,10 @@ export class Fallback2D implements World {
       const seg = d[o + 16]! < 0;
       positionAt(d, i, t, a);
       if (seg) { b.x = a.x + d[o + 4]!; b.y = a.y + d[o + 5]!; b.z = a.z + d[o + 6]!; } else positionAt(d, i, Math.max(0, t - Math.max(0.03, d[o + 15]! * 0.7)), b);
+      if (this.field.count) { this.field.warp(a, t); this.field.warp(b, Math.max(0, t - 0.1)); }
       const [x, y, k] = this.project(a.x, a.y, a.z); const [x2, y2] = this.project(b.x, b.y, b.z);
-      const m = (q: number): number => d[o + 8 + q]! + (d[o + 12 + q]! - d[o + 8 + q]!) * age;
+      const mid = age > 0.2 && age < 0.62 ? unpackKind(d[o + 22]!).m : null;
+      const m = (q: number): number => (mid ? mid[q]! : d[o + 8 + q]! + (d[o + 12 + q]! - d[o + 8 + q]!) * age) * this.exposure;
       g.strokeStyle = css(m(0), m(1), m(2), fade);
       g.lineWidth = Math.max(1.3, d[o + 11]! * k * 0.9); g.lineCap = 'round';
       g.beginPath(); g.moveTo(x, y); g.lineTo(x2 + 0.01, y2); g.stroke();
@@ -136,6 +142,6 @@ export class Fallback2D implements World {
   }
   hitsMoon(cx: number, cy: number): boolean { return Math.hypot(cx - this.w * 0.22, cy - this.h * 0.2) < 34; }
   capture(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; c.getContext('2d')!.drawImage(this.canvas, 0, 0); return c; }
-  clear(): void { this.pool.clear(); this.haze = 0; }
+  clear(): void { this.pool.clear(); this.haze = 0; this.field.clear(); }
   dispose(): void { this.clear(); }
 }

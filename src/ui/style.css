@@ -107,6 +107,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .showing .caption { bottom: calc(98px + var(--b)); }
 .studio { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--b)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; padding: 0 14px; } .studio .sign { height: 48px; padding: 0 18px; } .studio.ghost { opacity: 0; visibility: hidden; }
 
+.studio .strip, .living .strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; width: 100%; padding: 0 14px; } .strip > * { pointer-events: auto; }
+.studio .strip > *, .living .strip > * { flex: none; }
+.slide { display: flex; align-items: center; gap: 9px; font-weight: 700; background: rgb(6 10 28 / .7); border-radius: 10px; padding: 0 13px; height: 44px; pointer-events: auto; } .slide input { width: clamp(84px, 16vw, 190px); height: 44px; accent-color: var(--gold); }
+.frame { position: absolute; inset: 0; margin: auto; width: min(100vw, 100vh * var(--a)); height: min(100vh, 100vw / var(--a)); width: min(100dvw, 100dvh * var(--a)); height: min(100dvh, 100dvw / var(--a)); box-shadow: 0 0 0 200vmax rgb(2 4 12 / .62); outline: 2px solid rgb(246 241 226 / .75); }
+#record[aria-pressed='true'] { background: var(--red); color: #fff; box-shadow: 0 4px 0 #7c0d1c; }
+
+/* Living Sky */
+.left { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .pill { flex: none; } .quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 0 15px 0 11px; border-radius: 22px; font-weight: 700; background: rgb(6 10 28 / .78); box-shadow: 0 0 0 2px var(--line) inset; white-space: nowrap; } .pill .ico { width: 20px; height: 20px; }
+.pill:hover { background: var(--deep); color: var(--gold); } .pill.gold { color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; } .pill.gold .ico { fill: currentColor; } .pill.gold:hover { background: var(--gold); color: #1a0d02; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: inherit; }
+.intro .pill { font-size: 18px; min-height: 48px; padding: 0 20px 0 15px; }
+.living { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 9px; pointer-events: none; padding: 22px 0 calc(9px + var(--b)); background: linear-gradient(transparent, rgb(4 6 18 / .8) 60%); }
+.living .sign { height: 46px; padding: 0 18px; } #l-help { font: 700 21px var(--text); }
+.meet { display: flex; align-items: center; gap: 10px; text-align: left; min-height: 54px; padding: 6px 15px 6px 10px; border-radius: 10px; background: rgb(6 10 28 / .78); box-shadow: 0 0 0 2px var(--line) inset; } .meet:hover { background: var(--deep); }
+.meet i { flex: none; width: 38px; height: 26px; background: radial-gradient(circle at 13px 13px, var(--a) 11px, transparent 11.7px), radial-gradient(circle at 25px 13px, var(--b) 11px, transparent 11.7px); }
+.meet b { display: block; margin-top: 3px; font: 400 15px/1.1 var(--sign); color: var(--gold); } .meet small { font-size: 14.5px; color: var(--ink); }
+.lesson { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; gap: clamp(8px, 2vw, 26px); padding: 16px 20px; border-radius: 16px; background: rgb(6 10 28 / .8); transition: opacity .45s; } .lesson.gone { opacity: 0; }
+.lesson div { width: clamp(58px, 9vw, 104px); text-align: center; font-weight: 700; line-height: 1.15; } .lesson svg { display: block; width: 100%; max-width: 70px; margin: 0 auto 6px; } .lesson path { fill: none; stroke: var(--soft); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 6; } .lesson circle { fill: var(--gold); }
+.in-studio .caption { bottom: calc(206px + var(--b)) !important; }
+.playing-sky #sky { cursor: grab; } .playing-sky .caption { bottom: calc(150px + var(--b)); }
+
 /* Sachets */
 .sachet { flex: none; width: 92px; height: 116px; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .5)); transition: transform .16s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 0; }
 .sachet:hover { transform: rotate(-2deg) translateY(3px); }
@@ -171,11 +193,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .sachet { width: 84px; height: 108px; } .sachet canvas { width: 52px; height: 52px; }
   .caption { bottom: calc(262px + var(--b)); }
   .tools .opt { display: none; }
+  .quick { gap: 6px; flex-wrap: nowrap; } .pill { padding: 0 12px 0 8px; font-size: 15.5px; } .lesson { width: calc(100vw - 20px); justify-content: center; padding: 13px 8px; gap: 5px; } .lesson div { font-size: 14px; } .slide { flex: 1 1 0 !important; min-width: 0; padding: 0 10px; } .slide input { width: 100%; min-width: 0; }
+  .strip .toggle { padding: 0 11px; font-size: 16px; } .strip .sign { height: 44px; font-size: 16px; } .living .strip, .studio .strip { gap: 7px; padding: 0 10px; } .studio { gap: 7px; }
+  .meets { display: grid !important; grid-template-columns: 1fr 1fr; } .meet { min-width: 0; min-height: 48px; padding: 4px 6px; gap: 7px; } .meet i { width: 26px; height: 18px; background: radial-gradient(circle at 9px 9px, var(--a) 8px, transparent 8.6px), radial-gradient(circle at 17px 9px, var(--b) 8px, transparent 8.6px); } .meet b { font-size: 13px; } .meet small { font-size: 13px; line-height: 1.1; display: block; }
+  .playing-sky .caption { bottom: calc(236px + var(--b)); } .in-studio .caption { bottom: calc(272px + var(--b)) !important; }
   .logo { font-size: 17px; } .clock i { display: block; font-size: 15px; } .tool { width: 44px; height: 44px; }
   .mark .bboy { font-size: 9vw; } .mark .year { font-size: 9vw; }
 }
 @media (max-height: 520px) {
-  .intro { gap: 4px; } .mark .bboy { font-size: 20px; } .mark .kidlat { font-size: min(17vw, 27vh); } .mark .year { font-size: 18px; margin-top: .2em; } .sub { font-size: 18px; margin: 0; } .go { font-size: 22px; margin: 4px 0 8px; }
+  .intro { gap: 4px; } .mark .bboy { font-size: 20px; } .mark .kidlat { font-size: min(17vw, 27vh); } .mark .year { font-size: 18px; margin-top: .2em; } .sub { font-size: 18px; margin: 0; } .go { font-size: 22px; margin: 4px 0 8px; } .cta { flex-direction: row; gap: 14px; } .meet { min-height: 44px; } .meet small { display: none; } .meet { padding: 4px 11px; gap: 8px; } .meet i { width: 26px; height: 18px; background: radial-gradient(circle at 9px 9px, var(--a) 8px, transparent 8.6px), radial-gradient(circle at 17px 9px, var(--b) 8px, transparent 8.6px); } .meets { flex-wrap: nowrap !important; } .meet b { font-size: 14px; } .in-studio .caption { bottom: calc(172px + var(--b)) !important; } .lesson { top: 34%; } .intro .pill { font-size: 16px; min-height: 44px; }
   .sachet { height: 62px; width: 104px; } .sachet canvas { display: none; } .sachet-face { padding-top: 10px; background: linear-gradient(168deg, var(--a) 0 26%, #fff8e6 26.5%); } .sachet-name { margin: auto; }
   .bar { padding-bottom: 4px; flex-wrap: nowrap; } .chips { order: 0; } .bar .sign, .bar .toggle, .bar #slim { flex: none; order: 1; } .showing .caption { bottom: 84px; } .caption { bottom: calc(136px + var(--b)); } .tray { padding-block: 5px; }
   .panel { max-height: none; }
@@ -188,3 +214,4 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 /* A soft edge says there is more to scroll to. */
 @media (max-width: 720px), (max-height: 520px) { .chips { padding-right: 18px; mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); } }
+@media (max-width: 360px) { .meet small { display: none; } .meet { min-height: 44px; } .strip .toggle { padding: 0 8px; font-size: 15px; } .studio .sign, .living .sign { padding: 0 10px; } #shoot { font-size: 14px; } .lesson { top: 30%; } }

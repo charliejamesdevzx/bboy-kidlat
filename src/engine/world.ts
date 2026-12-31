@@ -1,3 +1,4 @@
+import type { Field } from './field';
 import type { FxHost } from './host';
 import type { Vec3 } from './particle';
 import type { EnvArt } from '../world/pen';
@@ -16,6 +17,8 @@ export interface World extends FxHost {
   readonly kind: 'webgl' | 'canvas2d';
   readonly tier: Tier;
   readonly alive: number;
+  /** Living Sky: gestures bend every spark through this. */
+  readonly field: Field;
   resize(): void;
   setPrefs(p: VisualPrefs): void;
   setQuality(q: QualityPref): void;
@@ -30,6 +33,8 @@ export interface World extends FxHost {
   setNight(sky: number): void;
   /** Trail length multiplier, for long-exposure photographs. */
   setExposure(trails: number): void;
+  /** Photo mode: overall brightness (1 = normal), and film left open so light paints over time (0 = off, else the share kept after a second). */
+  setCamera(exposure: number, keep: number): void;
   frame(realDt: number, simDt: number): void;
   toWorld(clientX: number, clientY: number): Vec3;
   /** Is this screen point on the moon? */
@@ -42,8 +47,8 @@ export interface World extends FxHost {
 export interface TierSpec { dpr: number; trails: number; heads: number; segments: number; reflection: number; bloom: boolean; samples: number; density: number }
 export const TIERS: Record<Tier, TierSpec> = {
   low: { dpr: 1, trails: 3500, heads: 6000, segments: 5, reflection: 256, bloom: false, samples: 0, density: 0.5 },
-  medium: { dpr: 1.5, trails: 7000, heads: 12000, segments: 7, reflection: 512, bloom: true, samples: 2, density: 0.75 },
-  high: { dpr: 2, trails: 13000, heads: 22000, segments: 9, reflection: 1024, bloom: true, samples: 4, density: 1 },
+  medium: { dpr: 1.5, trails: 7000, heads: 12000, segments: 9, reflection: 512, bloom: true, samples: 2, density: 0.75 },
+  high: { dpr: 2, trails: 13000, heads: 22000, segments: 12, reflection: 1024, bloom: true, samples: 4, density: 1 },
 };
 
 export function pickTier(env: { cores: number; memory: number; mobile: boolean; maxTexture: number }): Tier {

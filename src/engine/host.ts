@@ -1,7 +1,10 @@
+import type { Field } from './field';
 import type { ParticleSink, RGB, Vec3 } from './particle';
 
 /** What a firework can do to the world. Implemented by the WebGL stage and the Canvas 2D fallback. */
 export interface FxHost extends ParticleSink {
+  /** Bends everything in the sky, for the few effects that need it. Absent in tests and thumbnails. */
+  readonly field?: Field;
   /** Half the visible width at the plane where fireworks burst. */
   readonly halfW: number;
   /** Highest comfortable burst height. */

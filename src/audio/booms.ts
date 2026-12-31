@@ -24,30 +24,46 @@ const SHAPES: Record<BoomKind, BoomShape> = {
   chime: { sub: [130, 0.35, 0.2], body: [3000, 0.35, 0.14], tail: [0.2, 0.9, 0.06] },
 };
 
+/** Balance of sub against low-mid thump, measured to keep each boom's loudness. */
+const SUB_TRIM = 0.84;
+const MID = 1.1;
+
 export function isBoomKind(kind: string): kind is BoomKind {
   return Object.prototype.hasOwnProperty.call(SHAPES, kind);
 }
 
+/** 1 +/- amount, so two booms of one kind are never the same recording. */
+const vary = (amount: number): number => 1 + (Math.random() * 2 - 1) * amount;
+
 export function playBoom(g: Group, kind: BoomKind, size: number, t: number): void {
   const shape = SHAPES[kind];
-  const stretch = 0.6 + size * 0.4;
-  const pitch = 1.25 - size * 0.25;
+  const stretch = (0.6 + size * 0.4) * vary(0.1);
+  const pitch = (1.25 - size * 0.25) * vary(0.08);
   const level = 0.55 + size * 0.3;
 
   const [subHz, subDur, subGain] = shape.sub;
-  g.tone({ t, freq: subHz * pitch, to: 32, dur: subDur * stretch, gain: subGain * level });
+  g.tone({ t, freq: subHz * pitch, to: 32 * vary(0.15), dur: subDur * stretch, gain: subGain * level * SUB_TRIM });
   const [cut, bodyDur, bodyGain] = shape.body;
   g.noise({
     t,
     dur: bodyDur * stretch,
     gain: bodyGain * level,
     attack: 0.002,
-    filter: { type: 'lowpass', freq: cut * pitch, to: 120 },
+    filter: { type: 'lowpass', freq: cut * pitch * vary(0.2), to: 220 },
+  });
+  // Phone speakers lose the sub: this thump in the low mids is what they play.
+  g.noise({
+    t,
+    dur: Math.min(0.6, bodyDur * 0.6) * stretch,
+    gain: (subGain + bodyGain) * level * MID,
+    attack: 0.004,
+    filter: { type: 'bandpass', freq: 520 * pitch * vary(0.15), to: 260, q: 0.8 },
   });
   const [delay, tailDur, tailGain] = shape.tail;
   g.noise({
-    t: t + delay,
+    t: t + delay * vary(0.25),
     buffer: 'crackle',
+    rate: vary(0.2),
     dur: tailDur * stretch,
     gain: tailGain * level,
     attack: 0.05,
@@ -62,7 +78,9 @@ export function playBoom(g: Group, kind: BoomKind, size: number, t: number): voi
       g.tone({ t: t + 0.04 + i * 0.055, freq: hz(n), dur: 0.05, gain: 0.07, type: 'square' });
     });
   } else if (kind === 'chime') {
-    [81, 85, 88, 93].forEach((n, i) => g.bell(t + 0.05 + i * 0.09, hz(n), 1.2, 0.1));
+    // Start anywhere in the chord.
+    const from = Math.floor(Math.random() * 4);
+    [81, 85, 88, 93].forEach((_, i, notes) => g.bell(t + 0.05 + i * 0.09, hz(notes[(i + from) % 4]!), 1.2, 0.1));
   } else if (kind === 'thunder') {
     g.noise({ t: t + 0.12, buffer: 'brown', dur: 2.2 * stretch, gain: 0.45 * level, chop: 7 });
   }

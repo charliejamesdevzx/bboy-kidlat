@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.0.0 - 2026-12-31: Living Sky
+
+- Living Sky: play with fireworks that are already open. Drag to bend them, pinch to grow or shrink them, draw a circle for a galaxy or a line for a curtain, tap for a surprise. Everything also works from buttons and the keyboard.
+- Four pairs of fireworks now react to each other. Three of the pairs also find each other in free play, when launched one after the other.
+- BEST OF BBOY KIDLAT: 45 seconds, six scenes, with your turn in the middle. One tap from the title screen.
+- Midnight Singularity, a new Dubai and London fusion. Hanabi ng Sugbo and Dragon of Two Harbours (was Harbour of Dragons) are new choreographies.
+- All 16 performances re-cut: new shells, launch depths, colour changes and quieter moments before the big ones.
+- Living Cebu: the bridge, windows, boats, jeepney, crowd and water answer to the colour and strength of the show.
+- Sharper stars, less glow, darker skies, drifting smoke, three-stage colours and light on the water under each burst.
+- Photo and director mode: exposure, trail length, long exposure, seven camera positions, automatic camera, frames (9:16, 1:1, 4:5, 16:9) and video clips of up to 30 seconds, saved on your device.
+- Sound: new music for the highlight show, booms that small speakers can play, and no two booms alike.
+- Offline: a new version is checked before it is shown. If an update breaks halfway, the previous version keeps working.
+
 ## 2.0.0 - 2026-12-31
 
 - World Fireworks Festival: 16 destinations, each with its own signature firework, choreographed performance, skyline, music and finale.

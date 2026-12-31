@@ -17,6 +17,8 @@ export interface Style {
   a: RGB;
   /** Colour at the end of life. Defaults to `a`. */
   b?: RGB;
+  /** Colour in the middle of life, for stars that change twice. Straight from a to b when left out. */
+  m?: RGB;
   /** Trail length in seconds of flight. 0 draws just a head. */
   trail?: number;
   drag?: number;
@@ -82,6 +84,22 @@ export function positionAt(d: Float32Array, i: number, t: number, out: Vec3): Ve
   return out;
 }
 
+/**
+ * The middle colour travels in the same float as the spark's kind: 2 bits of kind, 1 flag, 18 bits of colour.
+ * It costs no extra memory per particle and stays exact in a 32-bit float.
+ */
+export function packKind(kind: number, m?: RGB): number {
+  if (!m) return kind;
+  const q = (v: number): number => Math.round(Math.min(1, Math.max(0, v / 2)) ** 0.5 * 63);
+  return kind + 4 * (1 + 2 * (q(m[0]) + 64 * q(m[1]) + 4096 * q(m[2])));
+}
+export function unpackKind(v: number): { kind: number; m: RGB | null } {
+  const kind = v % 4; const rest = Math.floor(v / 4);
+  if (rest % 2 === 0) return { kind, m: null };
+  const c = Math.floor(rest / 2); const f = (n: number): number => (n / 63) ** 2 * 2;
+  return { kind, m: [f(c % 64), f(Math.floor(c / 64) % 64), f(Math.floor(c / 4096))] };
+}
+
 /** Fixed-size ring: when it is full the oldest particle is replaced, so the budget can never be exceeded. */
 export class ParticlePool {
   readonly data: Float32Array;
@@ -117,7 +135,7 @@ export class ParticlePool {
     d[o + 8] = s.a[0]; d[o + 9] = s.a[1]; d[o + 10] = s.a[2]; d[o + 11] = s.size * sizeScale;
     d[o + 12] = b[0]; d[o + 13] = b[1]; d[o + 14] = b[2]; d[o + 15] = s.trail ?? 0;
     d[o + 16] = s.drag ?? 1.2; d[o + 17] = s.gravity ?? 0; d[o + 18] = s.spin ?? 0; d[o + 19] = s.twinkle ?? 0;
-    d[o + 20] = s.hold ?? 0; d[o + 21] = this.random(); d[o + 22] = s.kind ?? 0; d[o + 23] = s.turb ?? 0;
+    d[o + 20] = s.hold ?? 0; d[o + 21] = this.random(); d[o + 22] = packKind(s.kind ?? 0, s.m); d[o + 23] = s.turb ?? 0;
     this.aliveUntil = Math.max(this.aliveUntil, birth + life);
     if (this.dirtyCount === 0) this.dirtyStart = i;
     this.dirtyCount = Math.min(this.dirtyCount + 1, this.capacity);

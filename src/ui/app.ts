@@ -5,11 +5,13 @@ import { FIREWORKS, PUBLIC_FIREWORKS, SECRETS, byId, type FireworkMeta, type Gro
 import { customEffect, type LabConfig } from '../fireworks/custom';
 import { v3 } from '../fireworks/fx';
 import { C, fromHex, hue, mix, scale } from '../fireworks/palette';
+import { reactionFor, type Reaction } from '../fireworks/reactions';
 import { LANGS, setLang, t } from '../i18n';
 import { earned, ACHIEVEMENTS } from '../modes/achievements';
 import { NEW_YEAR_PH, clockText, timeLeft } from '../modes/countdown';
 import { Director } from '../modes/director';
 import { startFinale } from '../modes/finale';
+import { LivingSky } from '../modes/living';
 import { startTour } from '../modes/tour';
 import { LIMITS, cleanText, decodeShared, encodeShared, type Greeting, type Shared, type ShowConfig } from '../share/codec';
 import type { Store } from '../storage/store';
@@ -17,13 +19,15 @@ import type * as Fest from '../world/festival';
 import type { DestId, ShowId } from '../world/score';
 import { download, h, icon, share } from './dom';
 import { greetingCard } from './greeting';
+import { lesson, livingBar } from './living';
 import { panel, type PanelId } from './panels';
 import { sachet } from './sachet';
+import { Studio } from './studio';
 
-type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax';
+type Mode = 'intro' | 'play' | 'finale' | 'count' | 'relax' | 'living';
 const SHUFFLE = 'shuffle';
 /** What "Bahala na" serves first: the funniest and prettiest, alternating. */
-const PLAYLIST = ['opus', 'sahod', 'hanabi', 'bisaya', 'marites', 'paris', 'gitpush', 'lechon', 'nagaoka', 'kidlat', 'tita', 'sydney', 'friday', 'sanaall', 'dragon', 'works', 'london', 'balikbayan', 'pambansang', 'dubai', 'utang', 'notfound', 'newyork', 'chairman', 'npm', 'hongkong', 'judgemental', 'cebu', 'vibe', 'rio', 'bug', 'eternal', 'sonnet', 'singapore', 'merge', 'hanabisugbo', 'overflow', 'seoul', 'breaker', 'montreal', 'liuyang', 'dragonkidlat', 'taipei', 'fiesta', 'rhine', 'harbour', 'skyline', 'aurorahanabi', 'alliance'];
+const PLAYLIST = ['opus', 'sahod', 'hanabi', 'bisaya', 'marites', 'paris', 'gitpush', 'lechon', 'nagaoka', 'kidlat', 'tita', 'sydney', 'friday', 'sanaall', 'dragon', 'works', 'london', 'balikbayan', 'pambansang', 'dubai', 'utang', 'notfound', 'newyork', 'chairman', 'npm', 'hongkong', 'judgemental', 'cebu', 'vibe', 'rio', 'bug', 'eternal', 'sonnet', 'singapore', 'merge', 'hanabisugbo', 'overflow', 'singularity', 'seoul', 'breaker', 'montreal', 'liuyang', 'dragonkidlat', 'taipei', 'fiesta', 'rhine', 'harbour', 'skyline', 'aurorahanabi', 'alliance'];
 const KONAMI = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
 const SPELLS: Record<string, string> = { hello: 'hello', rice: 'rice', kanin: 'rice', bboy: 'secret', commit: 'commit', continue: 'continue', konami: 'konami' };
 
@@ -41,9 +45,12 @@ export class App {
   place: DestId = 'nagaoka';
   theme: DestId | '' = '';
   private trip: { ids: readonly ShowId[]; at: number } | null = null;
-  private frozen = false;
+  frozen = false;
+  /** Living Sky: while set, the sky answers to hands instead of launching. */
+  sky: LivingSky | null = null;
+  private booth: Studio | null = null;
+  private lastFired: { id: string; at: number } | null = null;
   private slim = false;
-  private angle = 0;
   paused = false;
   slow = false;
   auto = false;
@@ -86,6 +93,8 @@ export class App {
     this.director.onCaption = (m) => this.showCaption(m.name, m.line, 3.4);
     this.director.onSay = (x) => { if (this.mode === 'play' || this.trip) this.showCaption(null, x, 3.2); };
     this.director.onFired = (id) => this.record(id);
+    this.director.onInvite = (on) => this.invite(on);
+    this.director.onOpen = (p, r, col) => this.sky?.note(p, r, col);
   }
 
   start(world: World): void {
@@ -122,8 +131,9 @@ export class App {
 
   private autoFire(): void {
     const now = this.director.clock.now;
-    if (now < this.nextAuto) return;
+    if (this.mode !== 'living' && now < this.nextAuto) return;
     if (this.mode === 'intro') { this.nextAuto = now + 1.5; this.softBurst(true); }
+    else if (this.mode === 'living') { if (!this.frozen) this.sky?.tick(); }
     else if (this.mode === 'relax') { this.nextAuto = now + 2.6 + Math.random() * 2; this.softBurst(false); }
     else if (this.mode === 'play' && this.auto && !this.panelId && !this.frozen) { const id = this.nextId(); this.director.fire(id, null); this.nextAuto = now + Math.max(1.7, (byId(id)?.secs ?? 4) * 0.7); this.lastAction = performance.now(); }
   }
@@ -165,7 +175,8 @@ export class App {
       h('h1', { class: 'mark', 'aria-label': 'BBOY KIDLAT 2027' }, h('span', { class: 'bboy' }, 'BBOY'), h('span', { class: 'kidlat' }, 'KIDLAT'), h('span', { class: 'year' }, '2027')),
       h('div', {}, h('p', { class: 'sub' }, 'Ang Pambansang Paputok'), h('p', { class: 'tag' }, 'Hindi lang paputok. Pati langit, magre-restart.')),
       ...(note ? [h('p', { class: 'shared' }, note)] : []),
-      h('button', { class: 'sign go', type: 'button', id: 'go', click: () => void this.begin() }, t('light')),
+      h('div', { class: 'cta' }, h('button', { class: 'sign go', type: 'button', id: 'go', click: () => void this.begin() }, t('light')),
+        h('button', { type: 'button', class: 'pill gold', id: 'go-best', click: () => void this.begin().then(() => this.travel(['best'])) }, icon('play'), `${t('best')} · 0:45`)),
       h('div', { class: 'note' }, h('span', {}, t('warn')), h('label', { style: 'pointer-events:auto;cursor:pointer;padding:11px 0;color:var(--ink)' }, flash, t('gentler'))),
       h('div', { class: 'langs', role: 'group', 'aria-label': t('language') }, ...LANGS.map((l) => h('button', { type: 'button', lang: l.id === 'ceb' ? 'ceb' : l.id, 'aria-pressed': String(l.id === s.lang), click: () => { s.lang = l.id; this.applySettings(); } }, l.label))),
     );
@@ -212,7 +223,8 @@ export class App {
     const toggle = (label: string, on: boolean, click: () => void, id: string): HTMLButtonElement => h('button', { type: 'button', class: 'toggle', id, 'aria-pressed': String(on), click }, label);
     this.hud.replaceChildren(
       h('div', { class: 'top' },
-        h('button', { type: 'button', class: 'logo', 'aria-label': 'BBOY KIDLAT 2027', click: () => { if (++this.logoTaps >= 7) { this.logoTaps = 0; this.unlockSecret('secret'); } } }, 'BBOY KIDLAT', this.clock),
+        h('div', { class: 'left' }, h('button', { type: 'button', class: 'logo', 'aria-label': 'BBOY KIDLAT 2027', click: () => { if (++this.logoTaps >= 7) { this.logoTaps = 0; this.unlockSecret('secret'); } } }, 'BBOY KIDLAT', this.clock),
+          h('div', { class: 'quick' }, h('button', { type: 'button', class: 'pill gold', id: 'best', title: t('bestSub'), 'aria-label': `${t('best')}, 0:45`, click: () => void this.travel(['best']) }, icon('play'), t('bestShort')), h('button', { type: 'button', class: 'pill', id: 'living', title: `${t('livingSub')} (L)`, click: () => this.living() }, icon('hand'), t('living')))),
         h('div', { class: 'tools' },
           tool(s.audio.muted ? 'mute' : 'sound', `${t('sound')} (M)`, () => this.toggleMute()),
           tool(this.paused ? 'play' : 'pause', `${this.paused ? t('resume') : t('pause')} (P)`, () => this.togglePause()),
@@ -268,7 +280,7 @@ export class App {
     const l = timeLeft(NEW_YEAR_PH, Date.now());
     this.clock.replaceChildren(...(l.done ? [t('hny')] : [clockText(l), ' ', h('i', {}, t('untilNY'))]));
     // At ten seconds to midnight in the Philippines, the sky takes over.
-    if (!l.done && l.total <= 10 && !this.midnightDone && this.mode === 'play' && !this.paused) { this.midnightDone = true; this.countdown(l.total); }
+    if (!l.done && l.total <= 10 && !this.midnightDone && (this.mode === 'play' || this.mode === 'living') && !this.paused) { this.midnightDone = true; this.countdown(l.total); }
   }
 
   select(id: string): void {
@@ -315,7 +327,12 @@ export class App {
   launch(at: Vec3 | null, from?: number): void {
     if (this.paused) this.togglePause();
     this.lastAction = performance.now();
-    this.director.fire(this.nextId(), at, { from });
+    const id = this.nextId(); const { now } = this.director.clock; const last = this.lastFired;
+    this.director.fire(id, at, { from });
+    // Two particular fireworks launched one after the other find each other.
+    const r = last && now - last.at < 5 ? reactionFor(last.id, id) : undefined;
+    this.lastFired = r ? null : { id, at: now };
+    if (r) this.director.clock.after(2.4, () => { if (this.mode === 'play') { this.director.merge(r, this.world); this.showCaption(r.name, r.line, 5); } });
   }
 
   /** Where the sky is still visible next to an open panel. */
@@ -366,7 +383,7 @@ export class App {
   }
 
   /* ---------- modes ---------- */
-  private clearStage(): void { this.leaveStudio(); this.trip = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
+  private clearStage(): void { this.leaveStudio(); this.leaveSky(); this.trip = null; this.lastFired = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
 
   finale(): void { this.playBig('finale'); }
   tour(): void { this.playBig('tour'); }
@@ -389,7 +406,7 @@ export class App {
 
   private endFinale(complete: boolean): void {
     if (this.mode !== 'finale') return;
-    this.director.clock.cancel(this.finaleGroup);
+    this.director.clock.cancel(this.finaleGroup); this.leaveSky();
     this.world.setParty(0); this.world.shot(HOME, 2); this.world.setVenue(null); this.world.setNight(1);
     this.trip = null; this.ui.classList.remove('showing');
     this.mode = 'play'; this.lastAction = performance.now();
@@ -399,6 +416,7 @@ export class App {
     this.overlay.replaceChildren(h('div', { class: 'end' }, h('h2', {}, t('hny')),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'sign', id: 'keep', click: () => this.backToPlay() }, t('keepPlaying')), h('button', { type: 'button', class: 'sign quiet', click: () => this.playBig(this.big) }, t('replay')),
         h('button', { type: 'button', class: 'sign quiet', click: () => { this.backToPlay(); this.open('greeting'); } }, t('greeting')),
+        Array.isArray(this.big) && this.big[0] === 'best' && h('button', { type: 'button', class: 'sign quiet', id: 'try-living', click: () => { this.backToPlay(); this.living(); } }, t('living')),
         this.big !== 'finale' && h('button', { type: 'button', class: 'sign quiet', id: 'explore', click: () => { this.backToPlay(); this.open('mundo'); } }, t('explore')))));
     this.overlay.querySelector<HTMLElement>('#keep')?.focus({ preventScroll: true });
   }
@@ -428,10 +446,13 @@ export class App {
     const { trip, fest } = this;
     if (!trip || !fest) return;
     const id = trip.ids[trip.at]!; const { abroad } = this.store.data;
-    const art = id === 'cebu' || id === 'onesky' ? null : fest.SKYLINES[id];
+    // The highlight reel opens in Japan and always travels: the places are half the point.
+    const place = id === 'best' ? 'hanabi' : id;
+    const art = place === 'cebu' || place === 'onesky' ? null : fest.SKYLINES[place];
     const { clock } = this.director;
     this.audio.stopMusic(0.6);
-    this.world.setVenue(art, abroad); this.world.setParty(0);
+    const solid = abroad || id === 'best';
+    this.world.setVenue(art, solid); this.world.setParty(0);
     const bare = (name: Parameters<typeof icon>[0], label: string, btnId: string, click: () => void): HTMLElement => h('button', { type: 'button', class: 'tool', id: btnId, 'aria-label': label, title: label, click }, icon(name));
     this.overlay.replaceChildren(fest.boardingPass(id, trip.at + 1, trip.ids.length), h('div', { class: 'over trip' },
       bare(this.paused ? 'play' : 'pause', t('pause'), 'hold', () => this.togglePause()), bare('photo', t('photo'), 'snap', () => void this.photo()),
@@ -441,7 +462,7 @@ export class App {
     // Land first, then the first beat.
     clock.at(clock.now + 0.6, () => {
       const delay = Math.max(0.15, this.audio.startMusic(id));
-      this.finaleGroup = fest.perform(this.director, this.world, id, delay, () => this.nextStop(true), abroad).group;
+      this.finaleGroup = fest.perform(this.director, this.world, id, delay, () => this.nextStop(true), solid).group;
     }, this.finaleGroup);
   }
 
@@ -451,9 +472,9 @@ export class App {
     const id = trip.ids[trip.at]!; const d = this.store.data;
     if (watched) {
       if (id === 'onesky') this.award('onesky');
-      else if (!d.stamps.includes(id)) { d.stamps.push(id); this.store.save(); if (d.stamps.length === 16) this.award('passport'); }
+      else if (id !== 'best' && !d.stamps.includes(id)) { d.stamps.push(id); this.store.save(); if (d.stamps.length === 16) this.award('passport'); }
     }
-    this.director.clock.cancel(this.finaleGroup);
+    this.director.clock.cancel(this.finaleGroup); this.leaveSky();
     if (++trip.at < trip.ids.length) this.arrive(); else this.endFinale(watched);
   }
 
@@ -471,24 +492,49 @@ export class App {
     this.applySettings(); this.toast(t('quiet'));
   }
 
-  /* ---------- photo mode ---------- */
+  /* ---------- Living Sky ---------- */
+  living(): void {
+    if (this.mode === 'intro' || this.mode === 'living') return;
+    this.clearStage();
+    this.mode = 'living'; this.hud.classList.add('off'); this.ui.classList.add('playing-sky');
+    this.sky = this.hands();
+    this.audio.startMusic('festive'); this.world.shot({ ...HOME, y: 6, z: 72, ly: 24 }, 2.5); this.world.setNight(0.72);
+    this.overlay.replaceChildren(livingBar(this, this.sky));
+    // The first visit gets the lesson; later ones have the ? button.
+    if (!this.store.data.taught) { this.store.data.taught = true; this.store.save(); this.teach(); } else this.toast(t('l_hint'), 4);
+    this.sky.launch(v3(-this.director.fx.halfW * 0.36, this.director.fx.topY - 14));
+  }
+  private hands(): LivingSky { return new LivingSky(this.director, this.world, () => Math.min(innerWidth, innerHeight)); }
+  teach(): void { this.overlay.querySelector('#lesson')?.remove(); this.overlay.append(lesson()); }
+  /** Launches both halves of a pair and lets them meet. */
+  meet(r: Reaction): void { if (!this.sky || this.sky.reacting || this.frozen) return; this.overlay.querySelector('#lesson')?.remove(); this.sky.react(r); this.showCaption(r.name, r.line, 5); }
+  private leaveSky(): void { if (!this.sky) return; this.sky.dispose(); this.sky = null; this.ui.classList.remove('playing-sky'); }
+  endLiving(): void { if (this.mode !== 'living') return; this.leaveSky(); this.caption.classList.remove('on'); this.world.setNight(1); this.world.shot(HOME, 1.5); if (this.paused) this.togglePause(); this.backToPlay(); }
+  /** One stretch of a show in which the sky is the player's. */
+  private invite(on: boolean): void { if (!on) { this.leaveSky(); return; } if (this.trip && !this.sky) { this.sky = this.hands(); this.ui.classList.add('playing-sky'); this.toast(t('l_hint'), 6); } }
+
+  private livingKey(e: KeyboardEvent, el: HTMLElement): void {
+    const { sky } = this; const k = e.key.toLowerCase(); if (!sky) return;
+    const wind = ({ arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] } as Record<string, [number, number]>)[k];
+    if (wind) { e.preventDefault(); sky.wind(...wind); return; }
+    if (k === '+' || k === '=') sky.scale(0.2); else if (k === '-' || k === '_') sky.scale(-0.15);
+    else if (e.repeat) return;
+    else if ((k === ' ' || k === 'enter') && el.tagName !== 'BUTTON') { e.preventDefault(); sky.touch(); }
+    else if (k === 'g') sky.galaxy(); else if (k === 'c') sky.curtain(); else if (k === 'h' || k === '?') this.teach();
+    else if (k === 'm') this.toggleMute(); else if (k === 'p') this.togglePause();
+    else if (/^[1-4]$/.test(k)) this.overlay.querySelectorAll<HTMLElement>('.meet')[Number(k) - 1]?.click();
+  }
+
+  /* ---------- photo and director mode ---------- */
   studio(): void {
     if (this.mode !== 'play') return;
-    this.open(null); this.hud.classList.add('off'); this.angle = 0;
-    const press = (e: Event, on: boolean): void => (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(on));
-    let long = false;
-    const tg = (label: string, id: string, click: (e: Event) => void): HTMLElement => h('button', { type: 'button', class: 'toggle', id, 'aria-pressed': 'false', click }, label);
-    const views: Partial<typeof HOME>[] = [{}, { y: 2.2, z: 56, ly: 27 }, { y: 13, z: 104, ly: 24 }, { x: -36, y: 6, z: 56, lx: 4 }, { x: 36, y: 6, z: 56, lx: -4 }, { y: 16, z: 34, ly: 34 }];
-    this.overlay.replaceChildren(h('div', { class: 'studio', role: 'group', 'aria-label': t('studio') },
-      h('button', { type: 'button', class: 'sign', id: 'shoot', click: () => void this.photo() }, t('photo')),
-      tg(t('freeze'), 'freeze', (e) => { this.frozen = !this.frozen; press(e, this.frozen); }),
-      h('button', { type: 'button', class: 'toggle', id: 'angle', click: () => { this.angle = (this.angle + 1) % views.length; this.world.shot({ ...HOME, ...views[this.angle] }, 1.6); } }, t('angle')),
-      tg(t('longExp'), 'long', (e) => { long = !long; this.world.setExposure(long ? 3.2 : 1); press(e, long); }),
-      h('button', { type: 'button', class: 'toggle', id: 'hide', click: () => this.overlay.querySelector('.studio')?.classList.add('ghost') }, t('hideUi')),
-      h('button', { type: 'button', class: 'sign quiet', id: 'done', click: () => { this.leaveStudio(); this.world.shot(HOME, 1.5); this.backToPlay(); } }, t('done'))));
+    this.open(null); this.hud.classList.add('off');
+    this.booth = new Studio(this); this.ui.classList.add('in-studio');
+    this.overlay.replaceChildren(this.booth.el);
     this.overlay.querySelector<HTMLElement>('#shoot')?.focus({ preventScroll: true });
   }
-  private leaveStudio(): void { this.frozen = false; this.world.setExposure(1); this.overlay.querySelector('.studio')?.remove(); }
+  endStudio(): void { this.leaveStudio(); this.world.shot(HOME, 1.5); this.backToPlay(); this.renderHud(); }
+  private leaveStudio(): void { this.booth?.close(); this.booth = null; this.ui.classList.remove('in-studio'); this.frozen = false; }
 
   private backToPlay(): void { this.mode = 'play'; this.overlay.replaceChildren(); this.hud.classList.remove('off'); this.audio.startMusic('festive'); this.lastAction = performance.now(); }
 
@@ -559,8 +605,13 @@ export class App {
   }
 
   async photo(): Promise<void> {
-    const c = this.world.capture();
-    const g = c.getContext('2d')!; const u = c.height / 100;
+    let c = this.world.capture(); const a = this.booth?.frame ?? 0;
+    if (a) {
+      // Cut to the frame shown on screen.
+      const w = Math.round(Math.min(c.width, c.height * a)); const hh = Math.round(w / a); const cut = h('canvas', { width: w, height: hh });
+      cut.getContext('2d')!.drawImage(c, (c.width - w) / 2, (c.height - hh) / 2, w, hh, 0, 0, w, hh); c = cut;
+    }
+    const g = c.getContext('2d')!; const u = Math.min(c.height, c.width * 1.2) / 100;
     g.font = `${u * 3.4}px Bungee`; g.textAlign = 'right';
     g.fillStyle = '#e0202f'; g.fillText('BBOY KIDLAT 2027', c.width - u * 3 + u * 0.2, c.height - u * 3 + u * 0.24);
     g.fillStyle = '#ffc83d'; g.fillText('BBOY KIDLAT 2027', c.width - u * 3, c.height - u * 3);
@@ -589,6 +640,11 @@ export class App {
     c.tabIndex = -1;
     c.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      if (this.mode === 'living' && this.paused) { this.togglePause(); return; }
+      if (this.sky && !this.paused && (this.mode === 'living' || this.trip)) {
+        try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+        this.overlay.querySelector('#lesson')?.remove(); this.sky.down(e.pointerId, e.clientX, e.clientY); return;
+      }
       if (this.mode === 'relax') { this.mode = 'play'; this.world.shot(HOME, 2); this.backToPlay(); return; }
       if (this.mode !== 'play' || this.overlay.querySelector('.end')) return;
       const hidden = this.overlay.querySelector('.studio.ghost');
@@ -601,6 +657,7 @@ export class App {
       this.pointers.set(e.pointerId, p);
     });
     c.addEventListener('pointermove', (e) => {
+      this.sky?.move(e.pointerId, e.clientX, e.clientY);
       const p = this.pointers.get(e.pointerId);
       if (!p) return;
       p.cx = e.clientX; p.cy = e.clientY;
@@ -608,6 +665,7 @@ export class App {
       if (p.aim) this.drawAim(p);
     });
     const up = (fire: boolean) => (e: PointerEvent): void => {
+      this.sky?.up(e.pointerId, !fire);
       const p = this.pointers.get(e.pointerId);
       if (!p) return;
       clearInterval(p.hold);
@@ -620,6 +678,7 @@ export class App {
     c.addEventListener('pointerup', up(true));
     c.addEventListener('pointercancel', up(false));
     c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('wheel', (e) => { if (!this.sky) return; e.preventDefault(); this.sky.zoom(e.clientX, e.clientY, Math.max(-0.14, Math.min(0.14, -e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)))); }, { passive: false });
     addEventListener('keydown', this.key);
     addEventListener('resize', () => this.world.resize());
     addEventListener('orientationchange', () => setTimeout(() => this.world.resize(), 250));
@@ -647,9 +706,10 @@ export class App {
 
   private key = (e: KeyboardEvent): void => {
     const el = e.target as HTMLElement;
-    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.overlay.querySelector('.studio')) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'relax') this.backToPlay(); return; }
+    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.booth) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'living') this.endLiving(); else if (this.mode === 'relax') this.backToPlay(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
     if (this.mode === 'relax') { this.backToPlay(); return; }
+    if (this.mode === 'living') { this.livingKey(e, el); return; }
     if (this.trip && !e.repeat) { const k = e.key.toLowerCase(); if (k === 'p') this.togglePause(); else if (k === 'm') this.toggleMute(); else if (e.key === 'ArrowRight' && this.trip.at + 1 < this.trip.ids.length) this.nextStop(false); return; }
     if (this.mode !== 'play' || this.overlay.querySelector('.studio')) return;
     this.typed = [...this.typed, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-12);
@@ -672,5 +732,6 @@ export class App {
     else if (key === 'p') this.togglePause();
     else if (key === 's') this.toggleSlow();
     else if (key === 'w') this.open('mundo');
+    else if (key === 'l') this.living();
   };
 }
