@@ -42,6 +42,15 @@ describe('cleanText', () => {
     expect(out).not.toMatch(HIDDEN);
     expect(out).toContain('script');
   });
+  it('keeps joined emoji whole', () => {
+    for (const s of ['👨‍👩‍👧‍👦', '❤️‍🔥', '👩🏽‍💻', '🏳️‍🌈', 'Mula sa 👨‍👩‍👧 namin']) expect(cleanText(s, 90)).toBe(s);
+  });
+  it('keeps the joiner nowhere else', () => {
+    expect(cleanText('a\u200Db', 90)).toBe('a b');
+    expect(cleanText('👨\u200D\u200D👩', 90)).toBe('👨 👩');
+    expect(cleanText('\u200D👨\u200Dx\u200D', 90)).toBe('👨 x');
+    expect(cleanText('👨‍👩‍👧', 2)).toBe('👨');
+  });
   it('truncates by code point and rejects non-strings', () => {
     expect(cleanText('😀'.repeat(50), 3)).toBe('😀😀😀');
     expect(cleanText('x'.repeat(1_000_000), 5)).toBe('xxxxx');
