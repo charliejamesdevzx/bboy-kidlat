@@ -122,6 +122,27 @@ test('photo mode freezes, changes angle, hides itself and always lets go', async
   await expect.poll(() => page.evaluate(() => window.kidlat.director.clock.now)).toBeGreaterThan(t0);
 });
 
+test('photo mode opened from a paused, slowed sky runs, and its slow-mo button tells the truth', async ({ page }) => {
+  await start(page);
+  await page.locator('#slow').click();
+  await page.evaluate(() => { window.kidlat.togglePause(); window.kidlat.studio(); });
+  expect(await page.evaluate(() => window.kidlat.paused)).toBe(false);
+  await expect(page.locator('#slowmo')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#slowmo').click();
+  await expect(page.locator('#slowmo')).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => window.kidlat.slow)).toBe(false);
+});
+
+test('a link opened in photo mode leaves no stale slow-mo button', async ({ page }) => {
+  await start(page);
+  await page.locator('#slow').click();
+  await page.evaluate(() => { window.kidlat.studio(); });
+  await page.evaluate(() => { location.hash = 'bati=WyJBbmEiLCIiLCJIaSJd'; });
+  await expect(page.locator('.hud')).not.toHaveClass(/off/);
+  expect(await page.evaluate(() => window.kidlat.slow)).toBe(false);
+  await expect(page.locator('#slow')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the tray folds away and comes back; W opens the World Tour', async ({ page }) => {
   await start(page);
   await page.locator('#slim').click();
