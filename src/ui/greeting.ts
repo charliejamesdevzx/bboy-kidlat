@@ -1,10 +1,17 @@
 import type { Greeting } from '../share/codec';
 
-function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[] {
+/** Whole visible characters, so that an emoji is never cut in two. */
+const letters = (word: string): string[] => (typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(word)].map((x) => x.segment) : [...word]);
+
+/** Breaks between words, and inside a word only when it is wider than a line. */
+export function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[] {
   const lines: string[] = []; let line = '';
   for (const word of text.split(' ')) {
     const next = line ? `${line} ${word}` : word;
-    if (g.measureText(next).width > width && line) { lines.push(line); line = word; } else line = next;
+    if (g.measureText(next).width <= width) { line = next; continue; }
+    if (line) lines.push(line);
+    line = '';
+    for (const c of letters(word)) { if (line && g.measureText(line + c).width > width) { lines.push(line); line = ''; } line += c; }
   }
   if (line) lines.push(line);
   return lines;
