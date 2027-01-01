@@ -10,11 +10,14 @@ export interface ShowConfig { cells: ShowCell[] }
 export interface Greeting { to: string; from: string; message: string }
 export type Shared = { kind: 'lab'; lab: LabConfig } | { kind: 'show'; show: ShowConfig } | { kind: 'greeting'; greeting: Greeting };
 
+/** What may not appear in text. The first part finds the joiner inside an emoji such as a family, which stays. */
+const HIDDEN = /(\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]?\u200D)(?=\p{Extended_Pictographic})|[\p{Cc}\p{Cf}\p{Co}\p{Cs}<>]/gu;
+
 /** Plain visible text only: no control characters, bidi overrides or markup brackets. */
 export function cleanText(v: unknown, max: number): string {
   if (typeof v !== 'string') return '';
-  const s = v.slice(0, max * 8).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}<>]/gu, ' ').replace(/\s+/g, ' ').trim();
-  return [...s].slice(0, max).join('').trim();
+  const s = v.slice(0, max * 8).normalize('NFC').replace(HIDDEN, (_, joined?: string) => joined ?? ' ').replace(/\s+/g, ' ').trim();
+  return [...s].slice(0, max).join('').replace(/\u200D$/, '').trim();
 }
 
 const num = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
