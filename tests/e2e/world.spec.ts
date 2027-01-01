@@ -171,3 +171,18 @@ test('changing quality again and again frees the old buffers', async ({ page }) 
   const once = await textures(1);
   expect(await textures(3)).toBeLessThanOrEqual(once + 1);
 });
+
+for (const how of ['the button', 'Escape']) {
+  test(`going home from a paused trip with ${how} starts the sky again`, async ({ page }) => {
+    await start(page);
+    await picker(page);
+    await page.locator('#festival').click();
+    await page.locator('#hold').click();
+    expect(await page.evaluate(() => window.kidlat.paused)).toBe(true);
+    if (how === 'Escape') await page.keyboard.press('Escape'); else await page.locator('#home').click();
+    expect(await mode(page)).toBe('play');
+    expect(await page.evaluate(() => window.kidlat.paused)).toBe(false);
+    const t0 = await page.evaluate(() => window.kidlat.director.clock.now);
+    await expect.poll(() => page.evaluate(() => window.kidlat.director.clock.now)).toBeGreaterThan(t0);
+  });
+}

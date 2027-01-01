@@ -436,6 +436,7 @@ export class App {
 
   private endFinale(complete: boolean): void {
     if (this.mode !== 'finale') return;
+    if (this.paused) this.togglePause();
     this.songAt = null; this.bridge = null; this.director.clock.cancel(this.finaleGroup); this.leaveSky();
     this.world.setParty(0); this.world.shot(HOME, 2); this.world.setVenue(null); this.world.setNight(1);
     this.trip = null; this.ui.classList.remove('showing');
@@ -665,6 +666,8 @@ export class App {
     this.toast(t('exitRelax'), 4);
   }
 
+  private endRelax(): void { this.world.shot(HOME, 2); this.backToPlay(); }
+
   /* ---------- panels ---------- */
   open(id: PanelId | null): void {
     const was = this.panelId;
@@ -742,7 +745,7 @@ export class App {
         try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
         this.overlay.querySelector('#lesson')?.remove(); this.sky.down(e.pointerId, e.clientX, e.clientY); return;
       }
-      if (this.mode === 'relax') { this.mode = 'play'; this.world.shot(HOME, 2); this.backToPlay(); return; }
+      if (this.mode === 'relax') { this.endRelax(); return; }
       if (this.mode !== 'play' || this.overlay.querySelector('.end')) return;
       const hidden = this.overlay.querySelector('.studio.ghost');
       if (hidden) { hidden.classList.remove('ghost'); return; }
@@ -805,10 +808,10 @@ export class App {
 
   private key = (e: KeyboardEvent): void => {
     const el = e.target as HTMLElement;
-    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.booth) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'album') this.endAlbum(); else if (this.mode === 'orchestra') { if (this.overlay.querySelector('#orc-sheet:not([hidden])')) this.overlay.querySelector<HTMLElement>('#orc-more')?.click(); else this.endOrchestra(); } else if (this.mode === 'wish') this.overlay.querySelector<HTMLElement>('#keep, #wish-out')?.click(); else if (this.mode === 'living') this.endLiving(); else if (this.mode === 'relax') this.backToPlay(); return; }
+    if (e.key === 'Escape') { if (this.panelId) this.open(null); else if (this.booth) this.overlay.querySelector<HTMLElement>('#done')?.click(); else if (this.mode === 'finale') this.endFinale(false); else if (this.mode === 'album') this.endAlbum(); else if (this.mode === 'orchestra') { if (this.overlay.querySelector('#orc-sheet:not([hidden])')) this.overlay.querySelector<HTMLElement>('#orc-more')?.click(); else this.endOrchestra(); } else if (this.mode === 'wish') this.overlay.querySelector<HTMLElement>('#keep, #wish-out')?.click(); else if (this.mode === 'living') this.endLiving(); else if (this.mode === 'relax') this.endRelax(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
     if (this.mode === 'album') { this.discs?.key(e); return; }
-    if (this.mode === 'relax') { this.backToPlay(); return; }
+    if (this.mode === 'relax') { this.endRelax(); return; }
     if (this.mode === 'living') { this.livingKey(e, el); return; }
     if (this.mode === 'orchestra') { if (this.orc?.key(e) || e.repeat) return; const k = e.key.toLowerCase(); if (k === 'm') this.toggleMute(); else if (k === 'p') this.togglePause(); return; }
     if (this.trip && !e.repeat) { const k = e.key.toLowerCase(); if (k === 'p') this.togglePause(); else if (k === 'm') this.toggleMute(); else if (e.key === 'ArrowRight' && this.trip.at + 1 < this.trip.ids.length) this.nextStop(false); return; }
