@@ -66,3 +66,17 @@ test('survives resizing and rotating mid-show', async ({ page }) => {
   }
   await expect(page.locator('#finale')).toBeVisible();
 });
+
+for (const key of ['Escape', 'a']) {
+  test(`leaving relax mode with the ${key} key brings the camera home`, async ({ page }) => {
+    await start(page);
+    await page.evaluate(() => { window.kidlat.relax(); });
+    await page.evaluate(() => {
+      const { world } = window.kidlat; const shot = world.shot.bind(world);
+      world.shot = (pose, seconds) => { document.body.dataset.shot = `${pose.y},${pose.z}`; shot(pose, seconds); };
+    });
+    await page.keyboard.press(key);
+    expect(await mode(page)).toBe('play');
+    await expect(page.locator('body')).toHaveAttribute('data-shot', '7,70');
+  });
+}
