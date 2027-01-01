@@ -326,7 +326,7 @@ export class App {
     if (this.mode === 'album') { this.discs?.toggle(); return; }
     if (this.mode === 'intro') return;
     this.paused = !this.paused;
-    if (this.paused) { this.audio.suspend(); this.overlay.append(h('div', { class: 'paused', id: 'paused' }, t('paused'))); }
+    if (this.paused) { this.dropPointers(); this.audio.suspend(); this.overlay.append(h('div', { class: 'paused', id: 'paused' }, t('paused'))); }
     else { this.audio.resume(); document.getElementById('paused')?.remove(); this.last = performance.now(); }
     this.overlay.querySelector('#hold')?.replaceChildren(icon(this.paused ? 'play' : 'pause'));
     this.renderHud();
@@ -412,7 +412,9 @@ export class App {
   }
 
   /* ---------- modes ---------- */
-  private clearStage(): void { this.songAt = null; this.bridge = null; this.leaveStudio(); this.leaveSky(); this.leaveOrchestra(); this.leaveAlbum(); this.trip = null; this.lastFired = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
+  /** Lets go of every press on the sky, so that it cannot launch into whatever comes next. */
+  private dropPointers(): void { for (const p of this.pointers.values()) clearInterval(p.hold); this.pointers.clear(); this.aim.replaceChildren(); }
+  private clearStage(): void { this.dropPointers(); this.songAt = null; this.bridge = null; this.leaveStudio(); this.leaveSky(); this.leaveOrchestra(); this.leaveAlbum(); this.trip = null; this.lastFired = null; this.ui.classList.remove('showing'); this.world.setVenue(null); this.world.setNight(1); this.director.stop(); this.overlay.replaceChildren(); this.caption.classList.remove('on'); this.toastEl.classList.remove('on'); this.open(null); if (this.paused) this.togglePause(); }
 
   finale(): void { this.playBig('finale'); }
   tour(): void { this.playBig('tour'); }

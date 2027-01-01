@@ -74,3 +74,29 @@ test('tapping a group chip scrolls the tray to it', async ({ page }) => {
   await page.locator('.chip[data-g="dev"]').click();
   await expect.poll(() => page.evaluate(() => document.querySelector('.tray')!.scrollLeft)).toBeGreaterThan(200);
 });
+
+test('a held launch ends when a show takes the sky or the game is paused', async ({ page }) => {
+  await start(page);
+  const at = await sky(page);
+  const launches = (): Promise<number> => page.evaluate(() => Number(document.body.dataset.launches ?? 0));
+  await page.evaluate(() => {
+    const app = window.kidlat; const launch = app.launch.bind(app);
+    app.launch = (...a) => { document.body.dataset.launches = String(Number(document.body.dataset.launches ?? 0) + 1); launch(...a); };
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await expect.poll(launches).toBeGreaterThan(1);
+  await page.keyboard.press('p');
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => window.kidlat.paused)).toBe(true);
+  await page.mouse.up();
+  await page.keyboard.press('p');
+  const before = await launches();
+  await page.mouse.down();
+  await expect.poll(launches).toBeGreaterThan(before);
+  await page.keyboard.press('f');
+  const then = await launches();
+  await page.waitForTimeout(900);
+  expect(await launches()).toBe(then);
+  await page.mouse.up();
+});
