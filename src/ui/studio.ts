@@ -32,7 +32,7 @@ export class Studio {
   private guide = h('div', { class: 'frame', hidden: true });
 
   constructor(private readonly app: App) {
-    const flip = (label: Key, id: string, on: (v: boolean) => void): HTMLButtonElement => { let v = false; const b: HTMLButtonElement = h('button', { type: 'button', class: 'toggle', id, 'aria-pressed': 'false', click: () => { v = !v; b.setAttribute('aria-pressed', String(v)); on(v); } }, t(label)); return b; };
+    const flip = (label: Key, id: string, on: (v: boolean) => void, now = false): HTMLButtonElement => { let v = now; const b: HTMLButtonElement = h('button', { type: 'button', class: 'toggle', id, 'aria-pressed': String(v), click: () => { v = !v; b.setAttribute('aria-pressed', String(v)); on(v); } }, t(label)); return b; };
     const slide = (label: Key, id: string, min: number, max: number, on: (v: number) => void): HTMLElement => { const i: HTMLInputElement = h('input', { type: 'range', id, min, max, step: 0.05, value: 1, input: () => on(Number(i.value)) }); return h('label', { class: 'slide' }, h('span', {}, t(label)), i); };
     const angle: HTMLButtonElement = h('button', { type: 'button', class: 'toggle', id: 'angle', click: () => { this.view = (this.view + 1) % VIEWS.length; angle.textContent = `${t('angle')}: ${t(VIEWS[this.view]![0])}`; this.look(1.6); } }, `${t('angle')}: ${t('v_home')}`);
     let f = 0;
@@ -41,7 +41,7 @@ export class Studio {
     const rec: HTMLButtonElement | null = type ? h('button', { type: 'button', class: 'sign quiet', id: 'record', 'aria-pressed': 'false', click: () => this.record(rec!, type) }, t('record')) : null;
     this.el = h('div', {}, this.guide, h('div', { class: 'studio', role: 'group', 'aria-label': t('studio') },
       h('div', { class: 'strip' },
-        flip('freeze', 'freeze', (v) => { app.frozen = v; }), flip('slow', 'slowmo', (v) => { app.slow = v; }), angle,
+        flip('freeze', 'freeze', (v) => { app.frozen = v; }), flip('slow', 'slowmo', (v) => { app.slow = v; }, app.slow), angle,
         flip('director', 'director', (v) => this.direct(v)), flip('longExp', 'long', (v) => { this.long = v; this.apply(); }), frame),
       h('div', { class: 'strip sliders' }, slide('light_', 'exposure', 0.5, 1.8, (v) => { this.light = v; this.apply(); }), slide('trail', 'tails', 0.4, 3, (v) => { this.tails = v; this.apply(); })),
       h('div', { class: 'strip' },

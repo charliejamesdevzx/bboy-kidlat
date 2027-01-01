@@ -572,13 +572,14 @@ export class App {
   /* ---------- photo and director mode ---------- */
   studio(): void {
     if (this.mode !== 'play') return;
+    if (this.paused) this.togglePause(); // it has its own freeze, and its controls need a running sky
     this.open(null); this.hud.classList.add('off');
     this.booth = new Studio(this); this.ui.classList.add('in-studio');
     this.overlay.replaceChildren(this.booth.el);
     this.overlay.querySelector<HTMLElement>('#shoot')?.focus({ preventScroll: true });
   }
-  endStudio(): void { this.leaveStudio(); this.world.shot(HOME, 1.5); this.backToPlay(); this.renderHud(); }
-  private leaveStudio(): void { this.booth?.close(); this.booth = null; this.ui.classList.remove('in-studio'); this.frozen = false; }
+  endStudio(): void { this.leaveStudio(); this.world.shot(HOME, 1.5); this.backToPlay(); }
+  private leaveStudio(): void { if (!this.booth) return; this.booth.close(); this.booth = null; this.ui.classList.remove('in-studio'); this.frozen = false; this.renderHud(); }
 
   private backToPlay(): void { this.mode = 'play'; this.overlay.replaceChildren(); this.hud.classList.remove('off'); this.audio.startMusic('festive'); this.lastAction = performance.now(); }
 
